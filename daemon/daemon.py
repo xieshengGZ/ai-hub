@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112724   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112725   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -88,6 +88,39 @@ def mirror_project_skills(cwd, skills_dir):
             _unlink_dir(p)
         except OSError:
             pass
+
+
+def clean_project_skills(cwd):
+    """清除 agent 时把它在 <项目>/.agents/skills 里留下的链接摘掉，别给项目留垃圾。"""
+    dst = os.path.join(cwd, ".agents", "skills")
+    if not os.path.isdir(dst):
+        return []
+    roots = []
+    for r in (STORE, os.path.join(os.path.expanduser("~"), "aihub", "state")):
+        try:
+            roots.append(os.path.realpath(r) + os.sep)
+        except OSError:
+            pass
+    gone = []
+    for n in list(os.listdir(dst)):
+        p = os.path.join(dst, n)
+        t = _link_target(p)
+        if t is None:
+            continue
+        real = os.path.realpath(t if os.path.isabs(t) else os.path.join(dst, t))
+        if any(real.startswith(r) for r in roots):
+            try:
+                _unlink_dir(p)
+                gone.append(n)
+            except OSError:
+                pass
+    for d in (dst, os.path.dirname(dst)):
+        try:
+            if os.path.isdir(d) and not os.listdir(d):
+                os.rmdir(d)
+        except OSError:
+            pass
+    return gone
 
 
 def skills_sig(skills_dir):
@@ -1297,20 +1330,24 @@ def refresh_agents():
                             msg = delete_store_skill(sid)
                         sys.stderr.write("skill op %s %s/%s: %s\n" % (op["op"], aid, sid, msg))
                         sys.stderr.flush()
-                    if op["op"] == "purge_dir":
+                    if op["op"] in ("purge_dir", "purge_wipe"):
                         aid_ = op["agent"]
                         cwd = op.get("path") or WHERES.get(aid_) or resolve_cwd({"id": aid_})
-                        # 工作目录一律保留：里面可能有你的文件。只清壳自己的状态。
                         if cwd and os.path.isdir(cwd):
-                            write_agents_md(cwd, "", "")   # 把我们写进 AGENTS.md 的块去掉
-                            if under_agents(cwd):
-                                try:
-                                    os.rmdir(cwd)      # 只有空目录才收掉，非空就地保留
-                                    sys.stderr.write("已收掉空目录: %s\n" % cwd)
-                                except OSError:
-                                    sys.stderr.write("工作目录保留: %s\n" % cwd)
+                            if op["op"] == "purge_wipe":
+                                shutil.rmtree(cwd, ignore_errors=True)   # 用户明确要连目录一起删
+                                sys.stderr.write("已删除工作目录: %s\n" % cwd)
                             else:
-                                sys.stderr.write("工作目录保留: %s\n" % cwd)
+                                write_agents_md(cwd, "", "")             # 摘掉人格块
+                                gone = clean_project_skills(cwd)         # 摘掉技能链接
+                                sys.stderr.write("工作目录保留（已清理 %d 个技能链接）: %s\n"
+                                                 % (len(gone), cwd))
+                                if under_agents(cwd):
+                                    try:
+                                        os.rmdir(cwd)
+                                        sys.stderr.write("已收掉空目录: %s\n" % cwd)
+                                    except OSError:
+                                        pass
                         st_ = STATES.get(aid_) or state_dir(op.get("path") or cwd, aid_)
                         if os.path.isdir(st_):
                             shutil.rmtree(st_, ignore_errors=True)

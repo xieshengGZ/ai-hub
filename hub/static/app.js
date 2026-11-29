@@ -1414,12 +1414,13 @@ async function restoreAgent(id){
 }
 
 async function purgeAgent(id, name){
-  const typed = prompt(`彻底清除「${name}」会删掉它的所有消息、任务、产出记录，以及机器上的工作目录，且不可恢复。\n\n请输入它的名字确认：`);
+  const typed = prompt(`彻底清除「${name}」会删掉它的消息、任务、产出记录和壳的状态目录，不可恢复。\n\n工作目录默认保留（只摘掉壳留下的技能链接和 AGENTS.md 标记块）。\n\n请输入它的名字确认：`);
   if(typed === null) return;
   if(typed.trim() !== name){ toast('名字不一致，已取消'); return; }
+  const wipe = confirm(`要不要连工作目录一起删掉？\n\n确定 = 目录里所有文件永久删除\n取消 = 保留目录（推荐）`);
   try{
     await api('api/agent/purge', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({agent: id, name})});
+      body: JSON.stringify({agent: id, name, wipe})});
     toast('已彻底清除'); await loadArchived(); refreshList();
   }catch(e){ toast('清除失败：' + e.message); }
 }

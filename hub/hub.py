@@ -1583,8 +1583,10 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute("DELETE FROM usage_daily WHERE agent=?", (aid,))
                     c.execute("DELETE FROM agents WHERE id=?", (aid,))
                     # 必须绑定主机：否则任何一台 daemon 都能领走，在它自己的机器上找不到目录就标完成
+                    # 前端可以要求「连工作目录一起删」；默认只清壳自己的东西
+                    op_ = "purge_wipe" if d.get("wipe") else "purge_dir"
                     c.execute("INSERT INTO daemon_ops(agent, op, path, ts, host) VALUES(?,?,?,?,?)",
-                              (aid, "purge_dir", ag["cwd"], now(), ag["host"] or ""))
+                              (aid, op_, ag["cwd"], now(), ag["host"] or ""))
                     c.commit()
                 for b_ in blobs:
                     if b_ and os.path.exists(b_):
