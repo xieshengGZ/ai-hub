@@ -489,3 +489,11 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 .msg.pend .pretry{color:var(--teal);cursor:pointer;font-weight:600}
 .msg.pend .pdrop{color:var(--sub);cursor:pointer}
 .msg.pend .ptxt{white-space:pre-wrap}
+
+/* ---------- 语音输入 ---------- */
+.field .mic{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--sub);
+  display:flex;align-items:center;justify-content:center;cursor:pointer}
+.field .mic:hover{background:color-mix(in srgb, var(--ink) 8%, transparent)}
+.field .mic.on{background:var(--red);color:#fff;animation:micpulse 1.2s ease-out infinite}
+@keyframes micpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--red) 55%, transparent)}
+  100%{box-shadow:0 0 0 12px transparent}}

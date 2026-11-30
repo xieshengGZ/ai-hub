@@ -1108,6 +1108,57 @@ function normalizeSkill(text){
   return SKILLS.some(s => s.id === m[1]) ? '/skill:' + text.slice(1) : text;
 }
 
+/* ---------- 语音输入（浏览器语音识别，边说边转文字） ---------- */
+let MIC = null, MIC_ON = false, MIC_BASE = '', MIC_FINAL = '';
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function micSupported(){ return !!SR; }
+function micInit(){
+  const btn = $('btnMic');
+  if(!btn) return;
+  btn.style.display = micSupported() ? 'flex' : 'none';
+}
+function micStop(){
+  if(MIC){ try{ MIC.stop(); }catch(e){} }
+  MIC_ON = false;
+  const btn = $('btnMic');
+  if(btn) btn.classList.remove('on');
+}
+function toggleMic(){
+  if(!micSupported()){ toast('这个浏览器不支持语音输入'); return; }
+  if(MIC_ON){ micStop(); return; }
+  const btn = $('btnMic');
+  MIC_BASE = inpText();
+  MIC_FINAL = '';
+  MIC = new SR();
+  MIC.lang = 'zh-CN';
+  MIC.interimResults = true;
+  MIC.continuous = true;
+  MIC.onresult = (ev) => {
+    let interim = '';
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      const r = ev.results[i];
+      if(r.isFinal) MIC_FINAL += r[0].transcript;
+      else interim += r[0].transcript;
+    }
+    const el = $('inp');
+    el.textContent = (MIC_BASE + MIC_FINAL + interim).replace(/\s+$/, '');
+    el.classList.toggle('is-empty', !el.textContent);
+    inpGrow();
+    $('btnSend').disabled = !inpText().trim();
+  };
+  MIC.onerror = (ev) => {
+    const m = ev.error || '';
+    if(m === 'not-allowed' || m === 'service-not-allowed') toast('没有麦克风权限，去浏览器设置里允许');
+    else if(m === 'no-speech') toast('没听到声音');
+    else if(m !== 'aborted') toast('语音识别中断：' + m);
+    micStop();
+  };
+  MIC.onend = () => { micStop(); };
+  try{ MIC.start(); MIC_ON = true; btn && btn.classList.add('on'); }
+  catch(e){ toast('启动语音失败：' + e.message); micStop(); }
+}
+
 /* ---------- 发送：没发出去的消息留在本地，可重试 ---------- */
 let PENDING = {};
 try{ PENDING = JSON.parse(localStorage.getItem('pending') || '{}') || {}; }catch(e){ PENDING = {}; }
@@ -1202,6 +1253,7 @@ function pendDrop(cid){
 async function send(){
   const text = normalizeSkill(inpText().trim());
   if(!text || !CUR) return;
+  if(MIC_ON) micStop();
   inpClear();
   await sendText(text);
 }
@@ -2247,7 +2299,7 @@ setTimeout(checkWebVer, 1500);
   });
 })();
 
-applyTheme(); applySidebar(); paintMode(); bindInput(); railInit(); boot(); startEvents(); loginPrefetch();
+applyTheme(); applySidebar(); paintMode(); bindInput(); railInit(); micInit(); boot(); startEvents(); loginPrefetch();
 setTimeout(() => checkUpdate(false), 5000);
 document.addEventListener('input', e => {
   if(e.target && e.target.id === 'qInput'){
