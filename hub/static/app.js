@@ -407,6 +407,42 @@ async function refreshList(){
   }catch(e){}
 }
 
+/* 刷新：先查版本，有新版就清掉缓存再重载 */
+async function hardReload(){
+  const lab = $('verLabel');
+  let newer = false, remote = '';
+  try{
+    const d = await api('api/webver');
+    remote = (d && d.v) || '';
+    newer = !!(remote && MY_VER && remote !== MY_VER);
+  }catch(e){}
+  if(lab) lab.textContent = newer ? '有新版' : '';
+  toast(newer ? ('发现新版本 ' + remote + '，正在更新…') : '已是最新，正在重新载入…');
+  try{
+    if(window.caches){
+      const ks = await caches.keys();
+      await Promise.all(ks.map(k => caches.delete(k)));
+    }
+    if(navigator.serviceWorker){
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.update().catch(() => {})));
+    }
+  }catch(e){}
+  setTimeout(() => { location.reload(); }, newer ? 600 : 250);
+}
+
+/* 打开菜单时顺手标一下有没有新版 */
+async function refreshVerLabel(){
+  const lab = $('verLabel');
+  if(!lab) return;
+  try{
+    const d = await api('api/webver');
+    const newer = !!(d && d.v && MY_VER && d.v !== MY_VER);
+    lab.textContent = newer ? '有新版' : ('v' + (MY_VER || '?'));
+    lab.style.color = newer ? 'var(--teal)' : '';
+  }catch(e){}
+}
+
 /* 服务端推变更：一台设备删了 agent，另一台立刻知道 */
 let LAST_REV = -1, ES = null;
 function startEvents(){
@@ -1866,6 +1902,7 @@ function openSheet(k){
   if(k === 's'){ setTimeout(()=>$('qInput').focus(), 150); }
   if(k === 'team'){ loadTeam(); $('teamCount').textContent = (CUR && CUR.team) ? CUR.team + ' 个' : ''; }
   if(k === 'a') loadStaged();
+  if(k === 'g') refreshVerLabel();
   if(k === 'm'){ renderJobLine(); paintPin(); paintAlways(); paintAgentInfo(); paintCurModel(); paintSkillCount(); loadSkillCache(); }
 }
 function closeSheet(fromHistory){

@@ -194,7 +194,7 @@
     <button class="item" onclick="openSheet('models')"><span class="nm">模型配置</span><span class="r" id="modelCount"></span></button>
     <button class="item" onclick="openSheet('host')"><span class="nm">主机</span><span class="r" id="hostCount"></span></button>
     <button class="item" onclick="openSheet('arch')"><span class="nm">已删除的 agent</span><span class="r" id="archCount"></span></button>
-    <button class="item" onclick="closeSheet();location.reload()"><span class="nm">重新载入页面</span></button>
+    <button class="item" onclick="closeSheet();hardReload()"><span class="nm">刷新</span><span class="r" id="verLabel"></span></button>
     <button class="item" onclick="logout()"><span class="nm">退出登录</span></button>
     <div class="hint">企业 AI 中枢 · v1</div>
   </div>
@@ -282,6 +282,6 @@
 
 
 </div>
-<script src="app.js?v=113"></script>
+<script src="app.js?v=114"></script>
 </body>
 </html>
