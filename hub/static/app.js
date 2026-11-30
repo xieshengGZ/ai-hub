@@ -1391,7 +1391,8 @@ async function showInstall(name){
 }
 
 async function renameHost(name, cur){
-  const v = prompt(`主机「${name}」在界面里叫什么？\n\n留空 = 用回原名；真实名字不变，只改显示。`, cur || '');
+  const shown = cur || name;
+  const v = prompt(`主机「${shown}」在界面里叫什么？\n\n留空 = 恢复真实名字（${name}）`, cur || '');
   if(v === null) return;
   try{
     await api('api/host/rename', {method:'POST', headers:{'Content-Type':'application/json'},
