@@ -878,24 +878,28 @@ function pvCopyText(){
 }
 async function dlFile(url, name, mime){
   const href = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'dl=1';
-  // iOS 的 PWA 里 <a download> 经常没反应，先试系统分享面板（会给出「存储图像/存储到文件」）
-  try{
-    const r = await fetch(href, {credentials:'same-origin'});
-    if(r.ok){
-      const b = await r.blob();
-      const f = new File([b], name || 'file', {type: mime || b.type || 'application/octet-stream'});
-      if(navigator.canShare && navigator.canShare({files: [f]})){
-        await navigator.share({files: [f], title: name || ''});
-        return;
+  if(IS_IOS){
+    // iOS 的 PWA 里 <a download> 没反应，只能借系统分享面板
+    try{
+      const r = await fetch(href, {credentials:'same-origin'});
+      if(r.ok){
+        const b = await r.blob();
+        const f = new File([b], name || 'file', {type: mime || b.type || 'application/octet-stream'});
+        if(navigator.canShare && navigator.canShare({files: [f]})){
+          await navigator.share({files: [f], title: name || ''});
+          return;
+        }
       }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = name || 'file';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      return;
-    }
-  }catch(e){ /* 用户取消分享也会走到这里，下面兜底 */ }
-  window.open(href, '_blank');
+    }catch(e){ /* 取消分享也会走到这里 */ }
+    window.open(href, '_blank');
+    return;
+  }
+  // 其它平台交给浏览器下载，这样不会多出我们自己的提示
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = name || 'file';
+  a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
 }
 
 function viewImg(u){
@@ -2024,11 +2028,14 @@ async function reloadAgent(){
 }
 
 function toast(msg){
+  const old = document.getElementById('toast');
+  if(old) old.remove();
   const t = document.createElement('div');
+  t.id = 'toast';
   t.textContent = msg;
   t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:rgba(20,24,26,.9);' +
     'color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;z-index:99;max-width:80%;text-align:center';
-  document.body.appendChild(t); setTimeout(()=>t.remove(), 2200);
+  document.body.appendChild(t); setTimeout(() => t.remove(), 1600);
 }
 
 let SHEET_CLOSING = false;
