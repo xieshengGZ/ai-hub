@@ -44,7 +44,7 @@ svg{display:block}
   padding:16px 16px 7px;background:#FAFBF9;border-bottom:1px solid var(--line2)}
 .grouphd::after{content:"";flex:1;height:1px;background:var(--line2)}
 /* 对话 */
-.chat{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 14px 10px;display:block;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.chat{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overflow-anchor:none;padding:14px 14px 10px;display:block;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .msg{max-width:84%;margin-top:14px;font-size:15.5px;line-height:1.62;word-break:break-word}
 .chat > :first-child{margin-top:0}
 .msg.me{margin-left:auto;width:fit-content;max-width:84%;background:#E8EBE4;border-radius:16px 16px 5px 16px;padding:10px 13px;white-space:pre-wrap}

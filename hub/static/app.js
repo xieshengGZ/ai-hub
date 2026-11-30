@@ -1108,8 +1108,17 @@ function inpApplyHeight(){
 function inpGrow(){
   const el = $('inp');
   if(!el || INP_H) return;          // 手动定高时不再自动长高
+  const chat = $('chat');
+  const atBottom = chat ? (chat.scrollHeight - chat.scrollTop - chat.clientHeight < 32) : false;
+  const keep = chat ? chat.scrollTop : 0;
+  const before = el.offsetHeight;
   el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+  const want = Math.min(el.scrollHeight, 180);
+  if(Math.abs(want - before) > 1) el.style.height = want + 'px';   // 高度没变就不动布局
+  if(chat){
+    // 输入框长高会压缩聊天区：吸底就继续吸底，否则把原位置还回去，避免"跳回顶部"
+    chat.scrollTop = atBottom ? chat.scrollHeight : keep;
+  }
 }
 
 function inpClear(){
