@@ -1134,17 +1134,17 @@ function inpCaretIntoView(){
 
 function inpGrow(){
   const el = $('inp');
-  if(!el || INP_H) return;          // 手动定高时不再自动长高
+  if(!el) return;
   const chat = $('chat');
   const atBottom = chat ? (chat.scrollHeight - chat.scrollTop - chat.clientHeight < 32) : false;
   const keep = chat ? chat.scrollTop : 0;
   const before = el.offsetHeight;
   el.style.height = 'auto';
   const cap = Math.max(180, Math.min(360, Math.round(window.innerHeight * 0.45)));
-  const want = Math.min(el.scrollHeight, cap);
+  // 拖过高度就把它当「下限」：默认这么高，内容多了继续长
+  const want = Math.max(INP_H || 0, Math.min(el.scrollHeight, cap));
   if(Math.abs(want - before) > 1) el.style.height = want + 'px';   // 高度没变就不动布局
   if(chat){
-    // 输入框长高会压缩聊天区：吸底就继续吸底，否则把原位置还回去，避免"跳回顶部"
     chat.scrollTop = atBottom ? chat.scrollHeight : keep;
   }
 }
