@@ -552,7 +552,8 @@ def daemon_poll(wait_s, host=""):
         with DB_LOCK:
             j = one("""SELECT j.* FROM jobs j JOIN agents a ON a.id=j.agent
                        WHERE j.status='queued' AND (j.claimed IS NULL OR j.claimed < ?)
-                         AND a.host=? ORDER BY j.rowid LIMIT 1""", (now() - 30, host))
+                         AND a.host=? AND a.deleted=0
+                       ORDER BY j.rowid LIMIT 1""", (now() - 30, host))
             if j:
                 ag = one("SELECT * FROM agents WHERE id=?", (j["agent"],))
                 run("UPDATE jobs SET claimed=? WHERE id=?", (now(), j["id"]))
