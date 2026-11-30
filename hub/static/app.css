@@ -469,6 +469,10 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
   .sbext{display:none;position:fixed;left:12px;top:12px;z-index:8;width:34px;height:34px;border-radius:8px;
     align-items:center;justify-content:center;background:var(--paper);border:1px solid var(--line);color:var(--ink2);cursor:pointer}
   .sbext:hover{background:color-mix(in srgb, var(--ink) 6%, transparent)}
+  /* 显式指定列：否则 display:none 的列表会让聊天区被自动排到第 1 列（宽 0） */
+  #s-list{grid-column:1}
+  .split{grid-column:2}
+  #s-chat{grid-column:3}
   .phone.collapsed{grid-template-columns:0 0 minmax(0,1fr)}
   .phone.collapsed #s-list,.phone.collapsed .split{display:none}
   .phone.collapsed .sbext{display:flex}
