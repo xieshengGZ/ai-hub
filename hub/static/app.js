@@ -1341,7 +1341,7 @@ async function loadHosts(){
   const hs = d.hosts || [];
   $('hostCount').textContent = hs.filter(h => h.online).length + '/' + hs.length;
   $('hostList').innerHTML = hs.length ? hs.map(h =>
-    `<div class="item"><span class="nm">${esc(h.label || h.name)}${h.label ? `<br><span style="font-size:12px;color:#8B949A">${esc(h.name)}</span>` : ''}</span>
+    `<div class="item"><span class="nm">${esc(h.label || h.name)}</span>
       <span class="r" style="color:${h.online ? '#0F5B63' : '#9AA39D'}">${h.online ? '在线' : '离线'} · ${h.agents} 个 agent</span>
       <span class="r" style="color:#0F5B63;margin-left:12px" onclick="renameHost('${escAttr(h.name)}','${escAttr(h.label || '')}')">改名</span>
       <span class="r" style="color:#0F5B63;margin-left:12px" onclick="showInstall('${escAttr(h.name)}')">安装命令</span>
@@ -1363,6 +1363,12 @@ async function createHost(){
 }
 
 async function showInstall(name){
+  let shown = name;
+  try{
+    const hl = await api('api/hosts');
+    const h = (hl.hosts || []).find(x => x.name === name);
+    if(h && h.label) shown = h.label;
+  }catch(e){}
   try{
     const d = await api('api/host/install_token', {method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({name})});
@@ -1374,7 +1380,7 @@ async function showInstall(name){
     box.style.cssText = 'position:fixed;inset:0;background:rgba(20,24,26,.4);z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:0';
     box.className = 'cmdbox';
     box.innerHTML = `<div style="background:#fff;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto;max-height:88vh;overflow:auto">
-      <div style="font-size:15px;font-weight:600;margin-bottom:6px">在「${esc(name)}」上执行</div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px">在「${esc(shown)}」上执行</div>
       <div style="font-size:12px;color:#6E7873;margin-bottom:10px">需要 python3 与已登录的 kimi。这条命令用的是<b>一次性令牌</b>，${mins} 分钟内有效、只能用一次；长期凭据在机器上就地生成，不经过命令行。</div>
       <div style="font-size:12px;color:#6E7873;margin:8px 0 4px">Linux / macOS</div>
       <textarea readonly spellcheck="false" style="width:100%;height:64px;font:11.5px/1.5 ui-monospace,Menlo,monospace;padding:10px;border:1px solid #DCE1DD;border-radius:8px;background:#FAFBFA;word-break:break-all;resize:none">${esc(lin)}</textarea>
@@ -1392,7 +1398,7 @@ async function showInstall(name){
 
 async function renameHost(name, cur){
   const shown = cur || name;
-  const v = prompt(`主机「${shown}」在界面里叫什么？\n\n留空 = 恢复真实名字（${name}）`, cur || '');
+  const v = prompt(`主机「${shown}」在界面里叫什么？\n\n留空 = 恢复默认`, cur || '');
   if(v === null) return;
   try{
     await api('api/host/rename', {method:'POST', headers:{'Content-Type':'application/json'},
@@ -1460,7 +1466,7 @@ async function newAgent(){
     const d = await api('api/hosts');
     const hs = (d.hosts || []);
     $('naHost').innerHTML = hs.map(h =>
-      `<option value="${escAttr(h.name)}">${esc(h.name)} · ${h.online ? '在线' : '离线'} · ${h.agents} 个 agent</option>`).join('')
+      `<option value="${escAttr(h.name)}">${esc(h.label || h.name)} · ${h.online ? '在线' : '离线'} · ${h.agents} 个 agent</option>`).join('')
       || '<option value="中枢机">中枢机 · 离线</option>';
     const first = hs.find(h => h.online) || hs[0];
     if(first) $('naHost').value = first.name;
