@@ -769,8 +769,21 @@ function renderBrief(){
 
 function renderJobLine(){
   const j = JOB;
-  $('jobLabel').textContent = !j ? '无' : (j.status === 'running' ? '进行中' :
+  const lab = $('jobLabel');
+  if(lab) lab.textContent = !j ? '无' : (j.status === 'running' ? '进行中' :
     j.status === 'done' ? '已完成' : j.status === 'error' ? '失败' : j.status === 'canceled' ? '已中止' : j.status);
+  paintSendBtn();
+}
+
+/* 发送按钮在有任务跑的时候变成「中止」 */
+function paintSendBtn(){
+  const b = $('btnSend');
+  if(!b) return;
+  const running = !!(JOB && (JOB.status === 'running' || JOB.status === 'queued'));
+  b.classList.toggle('stop', running);
+  b.innerHTML = '<svg width="22" height="22"><use href="#' + (running ? 'i-stop' : 'i-send') + '"/></svg>';
+  b.setAttribute('onclick', running ? 'cancelJob()' : 'send()');
+  b.disabled = running ? false : !(inpText().trim());
 }
 
 /* 极简 markdown：代码块、行内代码、加粗 */
@@ -867,6 +880,19 @@ function inpText(){
   const el = $('inp');
   return (el.innerText || '').replace(/\u00a0/g, ' ');
 }
+let INP_H = parseInt(localStorage.getItem('inph') || '0', 10) || 0;
+function inpApplyHeight(){
+  const el = $('inp');
+  if(!el) return;
+  if(INP_H){ el.style.height = INP_H + 'px'; el.style.overflowY = 'auto'; }
+}
+function inpGrow(){
+  const el = $('inp');
+  if(!el || INP_H) return;          // 手动定高时不再自动长高
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+}
+
 function inpClear(){
   const el = $('inp');
   closeSlash(); closeAt();
@@ -1051,8 +1077,7 @@ function useSkill(i){
   el.textContent = '/skill:' + s.id + ' ';
   el.classList.remove('is-empty');
   $('btnSend').disabled = false;
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+  inpGrow();
   closeSlash();
   el.focus();
   try{ const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
@@ -1144,8 +1169,7 @@ function useFile(i){
   el.textContent = head + '@' + f.name + ' ';
   el.classList.remove('is-empty');
   $('btnSend').disabled = false;
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+  inpGrow();
   closeAt();
   el.focus();
   try{ const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
@@ -1903,6 +1927,37 @@ setTimeout(checkWebVer, 1500);
   document.querySelectorAll('.sheet').forEach(el => {
     const w = localStorage.getItem('sheetw:' + el.id);
     if(w && window.innerWidth >= 900) el.style.width = w;
+  });
+})();
+
+/* 输入框高度：拖动条调整，双击复位 */
+(function(){
+  inpApplyHeight();
+  const g = document.getElementById('inpGrab');
+  if(!g) return;
+  let drag = false, y0 = 0, h0 = 0;
+  g.addEventListener('pointerdown', (e) => {
+    drag = true; g.classList.add('on'); g.setPointerCapture(e.pointerId);
+    y0 = e.clientY; h0 = $('inp').getBoundingClientRect().height; e.preventDefault();
+  });
+  g.addEventListener('pointermove', (e) => {
+    if(!drag) return;
+    const h = Math.max(36, Math.min(320, h0 - (e.clientY - y0)));
+    INP_H = h;
+    $('inp').style.height = h + 'px';
+    $('inp').style.overflowY = 'auto';
+  });
+  const stop = () => {
+    if(!drag) return;
+    drag = false; g.classList.remove('on');
+    localStorage.setItem('inph', String(INP_H));
+  };
+  g.addEventListener('pointerup', stop);
+  g.addEventListener('pointercancel', stop);
+  g.addEventListener('dblclick', () => {
+    INP_H = 0; localStorage.removeItem('inph');
+    const el = $('inp'); el.style.height = 'auto'; el.style.overflowY = '';
+    inpGrow();
   });
 })();
 

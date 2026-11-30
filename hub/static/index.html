@@ -18,6 +18,7 @@
 <g id="i-plus"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></g>
 <g id="i-back"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
 <g id="i-more"><circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/></g>
+<g id="i-stop"><rect x="7" y="7" width="10" height="10" rx="1.6" fill="currentColor"/></g>
 <g id="i-send"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
 <g id="i-camera"><rect x="3.5" y="7" width="17" height="12" rx="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M8.5 7l1.2-2h4.6L15.5 7" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></g>
 <g id="i-image"><rect x="3.5" y="5" width="17" height="14" rx="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4.5 17l5-5 3.5 3.5L16 12l4 4.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></g>
@@ -97,6 +98,7 @@
       <div class="slash" id="slashMenu"></div>
       <div class="slash" id="atMenu"></div>
       <div class="attachbar" id="attachBar"></div>
+      <div class="inpgrab" id="inpGrab" title="上下拖动调整输入框高度，双击复位"></div>
       <div class="bar">
         <div class="field">
           <div class="plus" onclick="openSheet('a')"><svg width="22" height="22"><use href="#i-plus"/></svg></div>
@@ -122,7 +124,6 @@
     <button class="item" onclick="openSheet('team')"><span class="nm">团队</span><span class="r" id="teamCount"></span></button>
     <button class="item" onclick="openSheet('sk')"><span class="nm">技能</span><span class="r" id="skillCount"></span></button>
     <button class="item" onclick="reloadAgent()"><span class="nm">重载</span><span class="r">重启 ACP</span></button>
-    <button class="item" onclick="cancelJob()"><span class="nm">中止当前任务</span><span class="r" id="jobLabel">—</span></button>
     <button class="item" onclick="deleteAgent()"><span class="nm" style="color:#A33A2B">删除这个 agent</span></button>
     <div class="hint" id="verLine" style="text-align:center;opacity:.7"></div>
   </div>
@@ -271,6 +272,6 @@
 
 
 </div>
-<script src="app.js?v=105"></script>
+<script src="app.js?v=106"></script>
 </body>
 </html>
