@@ -98,23 +98,20 @@ function show(id){
 
 function placeholder(){
   $('chatName').textContent = '企业 AI 中枢';
-  $('chatSub').textContent = '从左侧选一个 agent';
+  $('chatSub').textContent = '从左侧选一个会话';
   $('chat').innerHTML = `
-    <div class="hero">
-      <div class="nx-bg"></div><div class="nx-scan"></div>
-      <div class="hero-in">
-        <div class="hero-k">SECURE LINK · AGENT MESH</div>
-        <h1>企业 AI 中枢</h1>
-        <p class="hero-p">一个壳，把浏览器、手机和它们背后的 agent 连起来。<br>
-          壳只做两件事：把消息带过去，把文件带回来。</p>
-        <div class="hero-grid">
-          <div><b>消息通道</b><span>长轮询领任务，流式回传文本；断线重连、超时回收、随时中止。</span></div>
-          <div><b>文件</b><span>上行落进工作目录并注入路径；下行挂在回复下面，点开就能看。</span></div>
-          <div><b>技能</b><span>装在机器上，装进会话才生效；斜杠 /skill: 直接调。</span></div>
-          <div><b>多机</b><span>每台机器一个守护进程，中枢不知道它藏在哪个网里。</span></div>
-        </div>
-        <div class="hero-foot">← 从左侧选一个会话开始</div>
+    <div class="hero2">
+      <div class="mesh" aria-hidden="true">
+        <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+        <span class="hub"></span>
+        <span class="spoke s1"><i></i></span>
+        <span class="spoke s2"><i></i></span>
+        <span class="spoke s3"><i></i></span>
+        <span class="spoke s4"><i></i></span>
       </div>
+      <h1>企业 AI 中枢</h1>
+      <p>消息和文件都从这里过。你在这一头，agent 在各自的机器上。</p>
+      <div class="hero2-hint">从左侧选一个会话，或点右上角新建</div>
     </div>`;
   JOB = null;
 }

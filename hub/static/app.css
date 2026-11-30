@@ -398,20 +398,46 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 [data-theme="dark"] ::-webkit-scrollbar-thumb:hover{background:#3C4A5C;background-clip:content-box}
 [data-theme="dark"]{scrollbar-color:#2A3442 transparent;scrollbar-width:thin}
 
-/* ---------- 空态：科幻介绍 ---------- */
-.hero{position:relative;flex:1;min-height:100%;display:flex;align-items:center;justify-content:center;
-  overflow:hidden;border-radius:0;color:#c8f5e0;
-  font-family:"SF Mono",ui-monospace,Menlo,Consolas,"Noto Sans CJK SC",monospace}
-.hero .nx-bg,.hero .nx-scan{position:absolute;inset:0;pointer-events:none}
-.hero .nx-bg{inset:-10%}
-.hero-in{position:relative;z-index:2;max-width:760px;padding:44px 34px;text-align:left}
-.hero-k{font-size:11px;letter-spacing:.34em;color:#58c9a6;opacity:.9;margin-bottom:18px}
-.hero h1{font-size:34px;letter-spacing:.04em;color:#eafff6;font-weight:600;margin-bottom:14px;
-  text-shadow:0 0 26px rgba(63,255,205,.25)}
-.hero-p{font-size:14.5px;line-height:1.85;color:#9fd8c6;margin-bottom:28px}
-.hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-bottom:28px}
-.hero-grid > div{border-left:2px solid rgba(63,214,176,.35);padding:2px 0 2px 12px}
-.hero-grid b{display:block;font-size:13.5px;color:#bff0dd;letter-spacing:.06em;margin-bottom:4px}
-.hero-grid span{font-size:12.5px;line-height:1.7;color:#86a89c}
-.hero-foot{font-size:12.5px;color:#6f938a;letter-spacing:.12em}
-@media (max-width:899px){ .hero-grid{grid-template-columns:1fr} .hero h1{font-size:26px} }
+/* ---------- 空态：中枢在转发 ---------- */
+.hero2{flex:1;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;padding:40px 24px;text-align:center;position:relative;overflow:hidden}
+.hero2 h1{font-size:23px;font-weight:600;letter-spacing:.02em;color:var(--ink);margin-top:26px}
+.hero2 p{font-size:14px;color:var(--sub);max-width:34ch;line-height:1.8}
+.hero2-hint{font-size:12.5px;color:var(--faint);margin-top:18px}
+
+.mesh{position:relative;width:240px;height:240px;flex:none}
+.mesh .hub{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;
+  background:var(--teal);box-shadow:0 0 0 4px color-mix(in srgb, var(--teal) 18%, transparent)}
+.mesh .ring{position:absolute;left:50%;top:50%;border:1px solid var(--line);border-radius:50%;
+  transform:translate(-50%,-50%);animation:ringPulse 4.8s ease-out infinite}
+.mesh .r1{width:64px;height:64px}
+.mesh .r2{width:120px;height:120px;animation-delay:1.6s}
+.mesh .r3{width:176px;height:176px;animation-delay:3.2s}
+@keyframes ringPulse{
+  0%{opacity:.55;border-color:var(--line)}
+  70%{opacity:.12}
+  100%{opacity:0;border-color:transparent}
+}
+.mesh .spoke{position:absolute;left:50%;top:50%;width:88px;height:1px;transform-origin:0 50%;
+  background:linear-gradient(90deg,var(--line) 0%,rgba(0,0,0,0) 100%)}
+.mesh .s1{transform:rotate(0deg)}
+.mesh .s2{transform:rotate(90deg)}
+.mesh .s3{transform:rotate(180deg)}
+.mesh .s4{transform:rotate(270deg)}
+.mesh .spoke i{position:absolute;top:-2.5px;left:0;width:6px;height:6px;border-radius:50%;background:var(--teal);
+  opacity:0;animation:packet 3.6s cubic-bezier(.4,0,.2,1) infinite}
+.mesh .s1 i{animation-delay:0s}
+.mesh .s2 i{animation-delay:.9s}
+.mesh .s3 i{animation-delay:1.8s}
+.mesh .s4 i{animation-delay:2.7s}
+@keyframes packet{
+  0%{transform:translateX(0);opacity:0}
+  12%{opacity:1}
+  70%{transform:translateX(84px);opacity:1}
+  86%,100%{transform:translateX(84px);opacity:0}
+}
+@media (prefers-reduced-motion: reduce){
+  .mesh .ring,.mesh .spoke i{animation:none}
+  .mesh .ring{opacity:.25}
+  .mesh .spoke i{opacity:.5;transform:translateX(44px)}
+}
