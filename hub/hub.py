@@ -117,7 +117,7 @@ def init():
           id TEXT PRIMARY KEY, name TEXT, host TEXT, monogram TEXT, cwd TEXT,
           model TEXT, prompt TEXT, sort INTEGER DEFAULT 9, always_on INTEGER DEFAULT 0,
           managed_by TEXT, deleted INTEGER DEFAULT 0, pinned REAL DEFAULT 0,
-          workdir TEXT DEFAULT '', status TEXT DEFAULT 'off', seen REAL DEFAULT 0);
+          workdir TEXT DEFAULT '', cwd_eff TEXT, status TEXT DEFAULT 'off', seen REAL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS messages(
           id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT, role TEXT, text TEXT,
           ts REAL, status TEXT DEFAULT 'done', job TEXT, mode TEXT DEFAULT 'full');
@@ -161,7 +161,7 @@ def init():
         CREATE INDEX IF NOT EXISTS ix_job_status ON jobs(status);
         """)
         for col in ("managed_by TEXT", "deleted INTEGER DEFAULT 0", "pinned REAL DEFAULT 0",
-                    "workdir TEXT DEFAULT ''"):
+                    "workdir TEXT DEFAULT ''", "cwd_eff TEXT"):
             try:
                 c.execute("ALTER TABLE agents ADD COLUMN %s" % col)
             except Exception:
@@ -203,7 +203,7 @@ def init():
             except Exception:
                 pass
         for col in ("managed_by TEXT", "deleted INTEGER DEFAULT 0", "pinned REAL DEFAULT 0",
-                    "workdir TEXT DEFAULT ''"):
+                    "workdir TEXT DEFAULT ''", "cwd_eff TEXT"):
             try:
                 c.execute("ALTER TABLE agents ADD COLUMN %s" % col)
             except Exception:
@@ -423,7 +423,7 @@ def install_token_check(handler):
 def bootstrap():
     ags = rows("""SELECT agents.id,agents.name,agents.host,agents.monogram,agents.status,agents.seen,
                          agents.always_on,agents.managed_by,agents.cwd,agents.model,agents.pinned,
-                         agents.workdir,
+                         agents.workdir, agents.cwd_eff,
                          (SELECT COALESCE(NULLIF(label,''), name) FROM hosts WHERE hosts.name=agents.host) AS host_label,
                          (SELECT COUNT(*) FROM agents x WHERE x.managed_by=agents.id AND x.deleted=0) AS team
                   FROM agents WHERE deleted=0
@@ -442,7 +442,8 @@ def bootstrap():
             "always_on": bool(a.get("always_on")),
             "pinned": a.get("pinned") or 0,
             "managed_by": a.get("managed_by"),
-            "cwd": a.get("cwd"), "workdir": a.get("workdir") or "",
+            "cwd": a.get("cwd"), "cwd_eff": a.get("cwd_eff") or "",
+            "workdir": a.get("workdir") or "",
             "host_label": a.get("host_label") or a.get("host"),
             "model": a.get("model") or "",
             "team": a.get("team") or 0,
@@ -642,6 +643,8 @@ def daemon_hb(d):
             (d["host"], now()))
     for a in d.get("agents", []):
         run("UPDATE agents SET status=?, seen=? WHERE id=?", (a.get("state", "on"), now(), a.get("id")))
+        if a.get("cwd"):
+            run("UPDATE agents SET cwd_eff=? WHERE id=?", (a["cwd"], a.get("id")))
     changed = 0
     host_ = d.get("host") or ""
     # 共享技能库（每台机器 ~/aihub/skills）+ 各 agent 的安装情况

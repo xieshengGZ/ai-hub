@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112725   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112726   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -1248,7 +1248,8 @@ def heartbeat():
             p = PROCS.get(aid)
             alive = bool(p and p.p and p.p.poll() is None)
             state = "busy" if aid in ACTIVE else ("on" if alive else "off")
-            agents.append({"id": aid, "state": state})
+            agents.append({"id": aid, "state": state,
+                           "cwd": resolve_cwd({"id": aid, "cwd": WHERES.get(aid) or ""})})
     payload = {"agents": agents, "host": NAME,
                "skill_store": skill_store(), "skill_installs": skill_installs()}
     try:

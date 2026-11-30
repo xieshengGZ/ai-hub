@@ -1574,7 +1574,7 @@ function paintAgentInfo(){
   const model = CUR.model ? `<div class="kv"><b>模型</b><span>${esc(CUR.model)}</span></div>` : '';
   $('mInfo').innerHTML =
     `<div class="r1"><span class="host">${esc(CUR.name)} · ${esc(CUR.host_label || CUR.host || '')}</span></div>
-     <div class="kv"><b>目录</b><span title="点击复制" onclick="copyPath(this)">${esc(CUR.cwd || '—')}</span></div>
+     <div class="kv"><b>目录</b><span title="点击复制" onclick="copyPath(this)">${esc(CUR.workdir || CUR.cwd_eff || CUR.cwd || '（默认）')}</span></div>
      <div class="kv"><b>本轮在</b><span style="color:#0F5B63" onclick="setWorkdir()">${esc(CUR.workdir || '（默认目录）')} · 点击切换</span></div>${model}`;
 }
 
