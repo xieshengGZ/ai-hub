@@ -1128,95 +1128,6 @@ function normalizeSkill(text){
   return SKILLS.some(s => s.id === m[1]) ? '/skill:' + text.slice(1) : text;
 }
 
-/* ---------- 语音输入 ---------- */
-let MIC = null, MIC_ON = false, MIC_BASE = '', MIC_FINAL = '', MIC_INTERIM = '';
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-function micSupported(){ return !!SR; }
-const MIC_BLOCKED = /Android/i.test(navigator.userAgent);   // 安卓的识别走 Google 服务，这边不通
-function micInit(){
-  const btn = $('btnMic');
-  if(!btn) return;
-  btn.style.display = (micSupported() && !MIC_BLOCKED) ? 'flex' : 'none';
-}
-function micBar(text, on){
-  const b = $('micBar');
-  if(!b) return;
-  b.textContent = '';
-  b.classList.remove('on');
-}
-function micStop(){
-  MIC_ON = false;
-  MIC_INTERIM = '';
-  if(MIC){ try{ MIC.onend = null; MIC.stop(); }catch(e){} MIC = null; }
-  const btn = $('btnMic');
-  if(btn) btn.classList.remove('on');
-  micBar('', false);
-}
-function micPaint(){
-  const el = $('inp');
-  el.textContent = (MIC_BASE + MIC_FINAL + MIC_INTERIM).replace(/\s+$/, '');
-  el.classList.toggle('is-empty', !el.textContent);
-  inpGrow();
-  $('btnSend').disabled = !inpText().trim();
-}
-function micStartRecognizer(){
-  const R = new SR();
-  MIC = R;
-  R.lang = 'zh-CN';
-  R.interimResults = true;      // 边说边出字
-  R.continuous = false;         // 安卓上 true 不稳，用单句 + 自动续接
-  R.maxAlternatives = 1;
-  R.onstart = () => micBar('● 正在听，说完自动接着听', true);
-  R.onresult = (ev) => {
-    let interim = '';
-    for(let i = ev.resultIndex; i < ev.results.length; i++){
-      const r = ev.results[i];
-      if(r.isFinal) MIC_FINAL += r[0].transcript;
-      else interim += r[0].transcript;
-    }
-    MIC_INTERIM = interim;
-    micPaint();
-    micBar(interim ? ('● ' + interim) : '● 正在听…', true);
-  };
-  R.onerror = (ev) => {
-    const m = ev.error || '';
-    if(m === 'no-speech' || m === 'aborted') return;
-    if(m === 'not-allowed' || m === 'service-not-allowed') micBar('麦克风权限被拒绝', false);
-    else if(m === 'audio-capture') micBar('没有可用的麦克风', false);
-    else if(m === 'network') micBar('语音识别需要联网', false);
-    else micBar('识别出错：' + m, false);
-    micStop();
-  };
-  R.onend = () => {
-    if(MIC_ON){
-      MIC_INTERIM = '';
-      setTimeout(() => { if(MIC_ON){ try{ R.start(); }catch(e){ micStop(); } } }, 150);
-    }
-  };
-  try{ R.start(); }
-  catch(e){ micBar('启动失败：' + (e && e.message || e), false); micStop(); }
-}
-
-async function toggleMic(){
-  if(!micSupported() || MIC_BLOCKED){ toast('这个浏览器不支持语音输入'); return; }
-  if(MIC_ON){ micStop(); return; }
-  const btn = $('btnMic');
-  try{
-    const st = await navigator.mediaDevices.getUserMedia({audio: true});
-    st.getTracks().forEach(t => t.stop());
-  }catch(e){
-    micBar(e && e.name === 'NotAllowedError' ? '麦克风权限被拒绝' : ('拿不到麦克风：' + (e && e.name || e)), false);
-    return;
-  }
-  MIC_BASE = inpText();
-  MIC_FINAL = '';
-  MIC_INTERIM = '';
-  MIC_ON = true;
-  if(btn) btn.classList.add('on');
-  micStartRecognizer();
-}
-
 /* ---------- 发送：没发出去的消息留在本地，可重试 ---------- */
 let PENDING = {};
 try{ PENDING = JSON.parse(localStorage.getItem('pending') || '{}') || {}; }catch(e){ PENDING = {}; }
@@ -1324,7 +1235,6 @@ function pendDrop(cid){
 async function send(){
   const text = normalizeSkill(inpText().trim());
   if(!text || !CUR) return;
-  if(MIC_ON) micStop();
   inpClear();
   await sendText(text);
 }
@@ -2370,7 +2280,7 @@ setTimeout(checkWebVer, 1500);
   });
 })();
 
-applyTheme(); applySidebar(); paintMode(); bindInput(); railInit(); micInit(); pendSweep(); boot(); startEvents(); loginPrefetch();
+applyTheme(); applySidebar(); paintMode(); bindInput(); railInit(); pendSweep(); boot(); startEvents(); loginPrefetch();
 setTimeout(() => checkUpdate(false), 5000);
 document.addEventListener('input', e => {
   if(e.target && e.target.id === 'qInput'){

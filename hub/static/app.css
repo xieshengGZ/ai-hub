@@ -9,7 +9,7 @@ body{background:#DFE3DE;color:var(--ink);font-size:16px;line-height:1.55;
   font-family:-apple-system,"Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;
   -webkit-font-smoothing:antialiased;display:flex;justify-content:center;align-items:flex-start}
 .split{display:none}
-.inpgrab{height:10px;margin:0 0 2px;cursor:ns-resize;display:flex;align-items:center;justify-content:center}
+.inpgrab{height:10px;margin:0 0 2px;cursor:ns-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
 .inpgrab::after{content:'';width:44px;height:3px;border-radius:2px;background:#D3D9D4;transition:background .15s}
 .inpgrab:hover::after,.inpgrab.on::after{background:#9FB0A6}
 .send.stop{background:#A33A2B}
@@ -152,7 +152,7 @@ svg{display:block}
   .grab{display:none}
   .mask{background:rgba(20,24,26,.14)}
   .list{background:var(--paper)}
-  .split{display:block;cursor:col-resize;background:transparent;position:relative;z-index:5}
+  .split{display:block;cursor:col-resize;touch-action:none;background:transparent;position:relative;z-index:5}
   .split::after{content:'';position:absolute;left:2px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
   .split:hover::after,.split.on::after{background:#C9D2CC}
   .sheet{resize:none}
@@ -466,6 +466,7 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 .sbext{display:none}
 @media (min-width:900px){
   .only-desk{display:flex}
+  .nav .ic.only-desk{display:flex}
   .sbext{display:none;position:fixed;left:12px;top:12px;z-index:8;width:34px;height:34px;border-radius:8px;
     align-items:center;justify-content:center;background:var(--paper);border:1px solid var(--line);color:var(--ink2);cursor:pointer}
   .sbext:hover{background:color-mix(in srgb, var(--ink) 6%, transparent)}
@@ -490,3 +491,8 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 @keyframes pendpop{from{transform:translateY(-50%) scale(.6);opacity:0}to{transform:translateY(-50%) scale(1);opacity:1}}
 .msg.pend .pico .spin{width:13px;height:13px;border-width:2px;animation-duration:.9s}
 .msg.pend.bad .ptxt{opacity:.85}
+
+/* 手机上不显示桌面专用按钮（优先级要压过 .nav .ic） */
+@media (max-width:899px){
+  .nav .ic.only-desk{display:none!important}
+}
