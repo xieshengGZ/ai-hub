@@ -116,6 +116,93 @@ function placeholder(){
   JOB = null;
 }
 
+/* ---------- 右侧消息总览 ---------- */
+let RAIL_LIST = [], RAIL_TIP_EL = null;
+function railSyncPos(){
+  const chat = $('chat'), rail = $('rail');
+  if(!chat || !rail || window.innerWidth < 900) return;
+  const r = chat.getBoundingClientRect();
+  rail.style.top = (r.top + 6) + 'px';
+  rail.style.height = Math.max(40, r.height - 12) + 'px';
+  rail.style.left = (r.right - 14) + 'px';
+}
+function railRebuild(){
+  const rail = $('rail'), box = $('railMarks');
+  if(!rail || !box) return;
+  const els = [...document.querySelectorAll('#chat .msg')];
+  railSyncPos();
+  const scrollH = Math.max(1, $('chat').scrollHeight);
+  box.innerHTML = '';
+  RAIL_LIST = [];
+  els.forEach((el) => {
+    const top = el.offsetTop / scrollH * 100;
+    const isMe = el.classList.contains('me');
+    const b = document.createElement('i');
+    b.style.top = Math.min(98.5, Math.max(0.6, top)) + '%';
+    if(isMe) b.className = 'me';
+    box.appendChild(b);
+    RAIL_LIST.push({el, mark: b, me: isMe});
+  });
+}
+function railNearest(y){
+  const rail = $('rail');
+  if(!rail || !RAIL_LIST.length) return null;
+  const r = rail.getBoundingClientRect();
+  const frac = Math.min(1, Math.max(0, (y - r.top) / r.height));
+  let best = null, bestD = 1e9;
+  RAIL_LIST.forEach((it) => {
+    const p = parseFloat(it.mark.style.top) / 100;
+    const d = Math.abs(p - frac);
+    if(d < bestD){ bestD = d; best = it; }
+  });
+  return best;
+}
+function railPreview(it, y){
+  const tip = $('railTip');
+  if(!tip) return;
+  if(!it){ tip.classList.remove('on'); return; }
+  const txtEl = it.el.querySelector('.txt') || it.el;
+  const text = (txtEl.textContent || '').trim().slice(0, 140);
+  const timeEl = it.el.querySelector('.meta');
+  tip.innerHTML = `<b>${it.me ? '你' : 'agent'}${timeEl ? ' · ' + esc(timeEl.textContent) : ''}</b>${esc(text || '（空）')}`;
+  tip.classList.add('on');
+  const rail = $('rail').getBoundingClientRect();
+  tip.style.left = Math.max(8, rail.left - 332) + 'px';
+  tip.style.top = Math.min(window.innerHeight - tip.offsetHeight - 12, Math.max(8, y - tip.offsetHeight / 2)) + 'px';
+}
+function railInit(){
+  const rail = $('rail'), tip = $('railTip');
+  if(!rail || rail._bound) return;
+  rail._bound = true;
+  rail.addEventListener('mouseenter', () => { rail.classList.add('on'); railRebuild(); });
+  rail.addEventListener('mouseleave', () => {
+    rail.classList.remove('on');
+    if(tip) tip.classList.remove('on');
+    RAIL_LIST.forEach(it => it.mark.classList.remove('cur'));
+  });
+  rail.addEventListener('mousemove', (e) => {
+    const it = railNearest(e.clientY);
+    RAIL_LIST.forEach(x => x.mark.classList.toggle('cur', x === it));
+    railPreview(it, e.clientY);
+  });
+  rail.addEventListener('click', (e) => {
+    const it = railNearest(e.clientY);
+    if(!it) return;
+    it.el.scrollIntoView({block: 'center', behavior: 'smooth'});
+    it.el.classList.remove('flash');
+    void it.el.offsetWidth;
+    it.el.classList.add('flash');
+  });
+  window.addEventListener('scroll', railSyncPos, {passive: true});
+  window.addEventListener('resize', railSyncPos);
+  const chat = $('chat');
+  if(chat) chat.addEventListener('scroll', () => { if(rail.classList.contains('on')) railRebuild(); }, {passive: true});
+}
+document.addEventListener('click', (e) => {
+  const tip = $('railTip');
+  if(tip && !e.target.closest('#rail')) tip.classList.remove('on');
+}, true);
+
 /* ---------- 主题 ---------- */
 function themePref(){ return localStorage.getItem('theme') || 'auto'; }
 function applyTheme(){
@@ -454,6 +541,7 @@ async function pull(reset, keepAnchor){
     const cc = cacheRebuild(aid, d.messages || [], HAS_MORE, WIN);
     persistChat(aid);
     renderLoadMore();
+    railRebuild();
     if(keepTop){
       const el = box.querySelector(`[data-id="${keepTop}"]`);
       if(el) box.scrollTop = el.offsetTop - 8;
@@ -470,6 +558,7 @@ async function pull(reset, keepAnchor){
     const cc2 = cacheOf(aid);
     (d.messages || []).forEach(m => { LAST_ID = Math.max(LAST_ID, m.id); if(!FIRST_ID) FIRST_ID = m.id; draw(m); cachePut(cc2, m); });
     persistChat(aid);
+    railRebuild();
   }
   JOB = d.job;
   renderBrief();
@@ -2020,7 +2109,7 @@ setTimeout(checkWebVer, 1500);
   });
 })();
 
-applyTheme(); paintMode(); bindInput(); boot(); startEvents(); loginPrefetch();
+applyTheme(); paintMode(); bindInput(); railInit(); boot(); startEvents(); loginPrefetch();
 setTimeout(() => checkUpdate(false), 5000);
 document.addEventListener('input', e => {
   if(e.target && e.target.id === 'qInput'){

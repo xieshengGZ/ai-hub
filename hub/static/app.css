@@ -441,3 +441,22 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
   .mesh .ring{opacity:.25}
   .mesh .spoke i{opacity:.5;transform:translateX(44px)}
 }
+
+/* ---------- 右侧消息总览：悬停预览、点击跳转 ---------- */
+.rail{display:none}
+@media (min-width:900px){
+  .rail{display:block;position:fixed;width:14px;z-index:6;cursor:pointer;border-radius:7px}
+  .rail.on{background:color-mix(in srgb, var(--ink) 6%, transparent)}
+  .rail-marks{position:absolute;inset:0}
+  .rail-marks i{position:absolute;right:3px;height:2px;width:8px;border-radius:1px;background:var(--line);transition:width .12s,background .12s}
+  .rail-marks i.me{background:var(--teal);opacity:.75;width:10px}
+  .rail-marks i.cur{background:var(--ink2);width:12px}
+  .rail-tip{display:none;position:fixed;z-index:7;max-width:320px;padding:8px 10px;border-radius:8px;
+    background:var(--paper);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.12);
+    font-size:12.5px;line-height:1.6;color:var(--ink2);pointer-events:none;white-space:pre-wrap;
+    overflow:hidden;text-overflow:ellipsis;display:none}
+  .rail-tip.on{display:block}
+  .rail-tip b{display:block;font-size:11px;color:var(--faint);font-weight:500;margin-bottom:3px}
+  .msg.flash{animation:msgflash 1.2s ease-out}
+  @keyframes msgflash{0%{background:color-mix(in srgb, var(--teal) 22%, transparent)}100%{background:transparent}}
+}
