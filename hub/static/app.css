@@ -480,23 +480,13 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
   .phone.collapsed .hero2{padding-top:56px}
 }
 
-/* ---------- 未发出的消息 ---------- */
-.msg.pend{opacity:.9}
-.msg.pend .pmeta{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--sub)}
-.msg.pend .pmeta .spin{width:11px;height:11px;border-width:2px}
-.msg.pend.bad{background:color-mix(in srgb, var(--red) 10%, var(--teal-soft))}
-.msg.pend .perr{color:var(--red)}
-.msg.pend .pretry{color:var(--teal);cursor:pointer;font-weight:600}
-.msg.pend .pdrop{color:var(--sub);cursor:pointer}
+/* ---------- 未发出的消息：左边一个状态点，失败点一下重发 ---------- */
+.msg.pend{position:relative;opacity:.95}
 .msg.pend .ptxt{white-space:pre-wrap}
-
-/* ---------- 语音输入 ---------- */
-.field .mic{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--sub);
-  display:flex;align-items:center;justify-content:center;cursor:pointer}
-.field .mic:hover{background:color-mix(in srgb, var(--ink) 8%, transparent)}
-.field .mic.on{background:var(--red);color:#fff;animation:micpulse 1.2s ease-out infinite}
-@keyframes micpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--red) 55%, transparent)}
-  100%{box-shadow:0 0 0 12px transparent}}
-
-.micbar{display:none;font-size:12.5px;color:var(--sub);padding:2px 6px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.micbar.on{display:block;color:var(--teal)}
+.msg.pend .pico{position:absolute;left:-24px;top:50%;transform:translateY(-50%);
+  width:18px;height:18px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.msg.pend .pico.bad{border-radius:50%;background:var(--red);color:#fff;font-size:13px;
+  font-weight:700;line-height:1;animation:pendpop .18s ease-out}
+@keyframes pendpop{from{transform:translateY(-50%) scale(.6);opacity:0}to{transform:translateY(-50%) scale(1);opacity:1}}
+.msg.pend .pico .spin{width:13px;height:13px;border-width:2px;animation-duration:.9s}
+.msg.pend.bad .ptxt{opacity:.85}

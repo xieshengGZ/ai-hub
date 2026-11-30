@@ -1225,11 +1225,11 @@ function pendList(agent){ return PENDING[agent] || []; }
 
 function pendBubbleHtml(it){
   const bad = it.st === 'failed';
-  return `<div class="pmeta">` + (bad
-      ? `<span class="perr">发送失败${it.err ? '：' + esc(it.err) : ''}</span>` +
-        `<span class="pretry" onclick="pendRetry('${it.cid}')">重试</span>` +
-        `<span class="pdrop" onclick="pendDrop('${it.cid}')">删除</span>`
-      : `<span class="spin"></span>发送中…`) + `</div>`;
+  const ico = bad
+    ? `<span class="pico bad" title="点击重发，长按删除" onclick="pendRetry('${it.cid}')"` +
+      ` oncontextmenu="event.preventDefault();pendDrop('${it.cid}')">!</span>`
+    : `<span class="pico"><span class="spin"></span></span>`;
+  return ico + `<div class="ptxt">${esc(it.text)}</div>`;
 }
 function pendSweep(){
   // 页面被挂起/断网时留下的「发送中」，超过 30 秒就判失败，别一直转圈
@@ -1253,7 +1253,7 @@ function pendRender(){
     const el = document.createElement('div');
     el.className = 'msg me pend' + (it.st === 'failed' ? ' bad' : '');
     el.dataset.pend = it.cid;
-    el.innerHTML = `<div class="ptxt">${esc(it.text)}</div>` + pendBubbleHtml(it);
+    el.innerHTML = pendBubbleHtml(it);
     box.appendChild(el);
   });
   if(list.length && window.STICK) box.scrollTop = box.scrollHeight;
