@@ -140,7 +140,8 @@ def init():
           ip TEXT, ts REAL);
         CREATE TABLE IF NOT EXISTS models(
           id TEXT PRIMARY KEY, name TEXT, base_url TEXT, model_id TEXT, api_key TEXT,
-          kind TEXT DEFAULT 'openai', max_context INTEGER DEFAULT 131072, created REAL DEFAULT 0);
+          kind TEXT DEFAULT 'openai', max_context INTEGER DEFAULT 131072, created REAL DEFAULT 0,
+          vision INTEGER DEFAULT 1);
         CREATE TABLE IF NOT EXISTS skills(
           id TEXT, name TEXT, summary TEXT, when_to_use TEXT, body TEXT,
           version TEXT DEFAULT '1', created REAL DEFAULT 0,
@@ -168,6 +169,10 @@ def init():
                 pass
         try:
             c.execute("ALTER TABLE models ADD COLUMN max_context INTEGER DEFAULT 131072")
+        except Exception:
+            pass
+        try:
+            c.execute("ALTER TABLE models ADD COLUMN vision INTEGER DEFAULT 1")
         except Exception:
             pass
         try:
@@ -634,7 +639,8 @@ def model_cfg_for(mid):
         return None
     return {"id": m["id"], "name": m["name"], "base_url": m["base_url"],
             "model_id": m["model_id"], "api_key": m["api_key"],
-            "kind": (m["kind"] or "openai"), "max_context": int(m["max_context"] or 131072)}
+            "kind": (m["kind"] or "openai"), "max_context": int(m["max_context"] or 131072),
+            "vision": 1 if (m["vision"] if "vision" in m.keys() else 1) else 0}
 
 
 def daemon_hb(d):

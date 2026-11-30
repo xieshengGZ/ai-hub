@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112726   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112728   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -409,10 +409,11 @@ class Acp:
                 'model = "%s"\n'
                 'display_name = "%s"\n'
                 'max_context_size = %d\n'
-                'capabilities = [ "tool_use" ]\n') % (
+                'capabilities = [ %s ]\n') % (
             esc(cfg.get("kind") or "openai"), esc(cfg.get("base_url")),
             esc(cfg.get("api_key")), esc(cfg.get("model_id")),
-            esc(cfg.get("name") or "hub"), int(cfg.get("max_context") or 131072))
+            esc(cfg.get("name") or "hub"), int(cfg.get("max_context") or 131072),
+            '"tool_use", "image_in"' if cfg.get("vision", 1) else '"tool_use"')
         try:
             old_txt = open(path, encoding="utf-8").read()
         except OSError:
@@ -439,9 +440,15 @@ class Acp:
         home0, margs0 = self._ensure_model_home()
         sk_dir0 = os.path.join(self.state, "skills")
         sig = skills_sig(sk_dir0)
+        cfg_sig = ""
+        if home0:
+            try:
+                cfg_sig = hashlib.sha1(open(os.path.join(home0, "config.toml"), "rb").read()).hexdigest()[:12]
+            except OSError:
+                cfg_sig = ""
         sys.stderr.write("[acp] ensure %s p=%r sid=%r\n" % (self.agent["id"], bool(self.p), self.sid)); sys.stderr.flush()
         if self.p and self.p.poll() is None and self.sid:
-            if sig == self.skills_sig:
+            if sig == self.skills_sig and cfg_sig == self.model_sig:
                 return
             # 技能装/卸了：kimi 只在启动时扫一次技能目录，必须换进程才认
             sys.stderr.write("技能变化 %r -> %r，重启 acp %s\n"
@@ -472,6 +479,7 @@ class Acp:
                                   stderr=subprocess.DEVNULL, text=True, bufsize=1,
                                   encoding="utf-8", errors="replace", **kw)
         self.skills_sig = sig
+        self.model_sig = cfg_sig
         threading.Thread(target=self._reader, daemon=True).start()
         sys.stderr.write("[acp] initialize\n"); sys.stderr.flush()
         r = self.call("initialize", {"protocolVersion": 1,
@@ -744,6 +752,21 @@ def _run_job(job, agent, files):
     text = job["text"]
     text = attach_files(text, cwd, files)
     parts = [{"type": "text", "text": text}]
+    if (agent.get("model_cfg") or {}).get("vision"):
+        for f in files or []:
+            if f.get("kind") != "image":
+                continue
+            try:
+                pth = os.path.join(cwd, ".aihub-inbox",
+                                   "".join(ch for ch in f["name"] if ch not in "\\/\x00")[:80] or "file")
+                if not os.path.isfile(pth) or os.path.getsize(pth) > 8 * 1024 * 1024:
+                    continue
+                mt = mimetypes.guess_type(f["name"])[0] or "image/png"
+                parts.append({"type": "image",
+                              "mimeType": mt,
+                              "data": __import__("base64").b64encode(open(pth, "rb").read()).decode()})
+            except Exception as e:
+                sys.stderr.write("attach image failed: %r\n" % e)
 
     state = {"buf": [], "last": time.time(), "cancel": False, "stalled": False,
              "sent": 0, "last_text": time.time()}
