@@ -99,7 +99,6 @@
     <div class="nav">
       <div class="ic" onclick="back()"><svg width="22" height="22"><use href="#i-back"/></svg></div>
       <div class="ttl"><h1 id="chatName">—</h1><p id="chatSub" onclick="openModelPick()" style="cursor:pointer">—</p></div>
-      <div class="ic" onclick="refreshChat()"><svg width="20" height="20"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>
       <div class="ic" onclick="openSheet('m')"><svg width="22" height="22"><use href="#i-more"/></svg></div>
     </div>
     <div class="chat" id="chat"></div>
@@ -193,7 +192,7 @@
     <button class="item" onclick="openSheet('models')"><span class="nm">模型配置</span><span class="r" id="modelCount"></span></button>
     <button class="item" onclick="openSheet('host')"><span class="nm">主机</span><span class="r" id="hostCount"></span></button>
     <button class="item" onclick="openSheet('arch')"><span class="nm">已删除的 agent</span><span class="r" id="archCount"></span></button>
-    <button class="item" onclick="refreshList().then(()=>{closeSheet();toast('已刷新')})"><span class="nm">刷新列表</span></button>
+    <button class="item" onclick="closeSheet();location.reload()"><span class="nm">重新载入页面</span></button>
     <button class="item" onclick="logout()"><span class="nm">退出登录</span></button>
     <div class="hint">企业 AI 中枢 · v1</div>
   </div>
@@ -281,6 +280,6 @@
 
 
 </div>
-<script src="app.js?v=110"></script>
+<script src="app.js?v=111"></script>
 </body>
 </html>
