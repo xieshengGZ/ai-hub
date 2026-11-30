@@ -10,7 +10,7 @@
 <link rel="shortcut icon" href="icon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="app.css?v=54">
+<link rel="stylesheet" href="app.css?v=55">
 <script>
 (function(){
   try{
@@ -115,7 +115,6 @@
       <div class="inpgrab" id="inpGrab" title="上下拖动调整输入框高度，双击复位"></div>
       <div class="bar">
         <div class="field">
-          <div class="plus" onclick="openSheet('a')"><svg width="22" height="22"><use href="#i-plus"/></svg></div>
           <div id="inp" class="inp" contenteditable="true" role="textbox" aria-multiline="true" data-ph="说点什么…" enterkeyhint="send" spellcheck="false" autocapitalize="sentences"></div>
         </div>
         <button class="send" id="btnSend" onclick="send()" disabled><svg width="22" height="22"><use href="#i-send"/></svg></button>
@@ -155,17 +154,7 @@
   </div>
 
   <!-- 附件 -->
-  <div class="sheet" id="sheet-a">
-    <div class="grab"></div>
-    <div class="sh"><b>添加附件</b><button class="x" onclick="closeSheet()"><svg width="20" height="20"><use href="#i-close"/></svg></button></div>
-    <div class="picks">
-      <button class="pick" onclick="pick('image')"><svg width="26" height="26" style="margin:0 auto"><use href="#i-image"/></svg><b>图片</b></button>
-      <button class="pick" onclick="pick('camera')"><svg width="26" height="26" style="margin:0 auto"><use href="#i-camera"/></svg><b>拍摄</b></button>
-      <button class="pick" onclick="pick('file')"><svg width="26" height="26" style="margin:0 auto"><use href="#i-file"/></svg><b>文件</b></button>
-    </div>
-    <div class="hint">图片走相册、拍摄走相机、文件只列文档/压缩包/代码。单文件 ≤ 100 MB，选完出现在输入框上方。</div>
-    <input id="fileInput" type="file" multiple class="vhide" onchange="uploadPicked(this)">
-    <div class="hint" id="uploadState"></div>
+  <input id="fileInput" type="file" multiple class="vhide" onchange="uploadPicked(this)">
   </div>
 
   <!-- 主机 -->
@@ -288,6 +277,6 @@
 
 
 </div>
-<script src="app.js?v=132"></script>
+<script src="app.js?v=133"></script>
 </body>
 </html>

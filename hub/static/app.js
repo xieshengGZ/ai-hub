@@ -1498,10 +1498,19 @@ async function loadFileCache(){
 function closeAt(){ AT = []; AT_IDX = 0; const m = $('atMenu'); if(m){ m.classList.remove('on'); m.innerHTML = ''; } }
 function atPaint(){
   const m = $('atMenu');
-  if(!m || !AT.length){ closeAt(); return; }
-  m.innerHTML = '<div class="hd">文件 · ↑↓ 选择，回车插入，Esc 取消</div>' +
-    AT.map((f, i) => `<div class="it${i === AT_IDX ? ' cur' : ''}" onclick="useFile(${i})">` +
-      `<b>@${esc(f.name)}</b><span>${f.dir === 'out' ? '产出' : (f.msg ? '已发过' : '待发')} · ${(f.size/1024).toFixed(0)} KB</span></div>`).join('');
+  if(!m) return;
+  const acts = '<div class="atacts">'
+    + '<button type="button" onclick="pick(\'camera\')"><svg width="20" height="20"><use href="#i-camera"/></svg><b>拍照</b></button>'
+    + '<button type="button" onclick="pick(\'image\')"><svg width="20" height="20"><use href="#i-image"/></svg><b>相册</b></button>'
+    + '<button type="button" onclick="pick(\'file\')"><svg width="20" height="20"><use href="#i-file"/></svg><b>文件</b></button>'
+    + '</div>';
+  const list = AT.length
+    ? '<div class="hd">最近的文件 · ↑↓ 选择，回车插入</div>'
+      + AT.map((f, i) => '<div class="it' + (i === AT_IDX ? ' cur' : '') + '" onclick="useFile(' + i + ')">'
+        + '<b>@' + esc(f.name) + '</b><span>' + (f.dir === 'out' ? '产出' : (f.msg ? '已发过' : '待发'))
+        + ' · ' + (f.size/1024).toFixed(0) + ' KB</span></div>').join('')
+    : '';
+  m.innerHTML = acts + list;
   m.classList.add('on');
 }
 function atQuery(){
@@ -1511,10 +1520,9 @@ function atQuery(){
 }
 function atCheck(){
   const q = atQuery();
-  if(q === null || !FILES.length){ closeAt(); return; }
+  if(q === null){ closeAt(); return; }   // 没打 @ 就不显示；打了 @ 即使没有文件也显示拍照/相册/文件
   const ql = q.toLowerCase();
   AT = FILES.filter(f => (f.name || '').toLowerCase().includes(ql)).slice(0, 8);
-  if(!AT.length){ closeAt(); return; }
   if(AT_IDX >= AT.length) AT_IDX = 0;
   atPaint();
 }
@@ -1537,6 +1545,7 @@ function useFile(i){
 }
 
 function pick(kind){
+  closeAt();
   const inp = $('fileInput');
   inp.disabled = false;
   if(kind === 'camera'){
@@ -2081,7 +2090,6 @@ function openSheet(k){
   if(k === 'sec') loadSec();
   if(k === 's'){ setTimeout(()=>$('qInput').focus(), 150); }
   if(k === 'team'){ loadTeam(); $('teamCount').textContent = (CUR && CUR.team) ? CUR.team + ' 个' : ''; }
-  if(k === 'a') loadStaged();
   if(k === 'g') refreshVerLabel();
   if(k === 'm'){ renderJobLine(); paintPin(); paintAlways(); paintAgentInfo(); paintCurModel(); paintSkillCount(); loadSkillCache(); }
 }
