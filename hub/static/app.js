@@ -1108,7 +1108,7 @@ function normalizeSkill(text){
   return SKILLS.some(s => s.id === m[1]) ? '/skill:' + text.slice(1) : text;
 }
 
-/* ---------- 语音输入（浏览器语音识别，边说边转文字） ---------- */
+/* ---------- 语音输入 ---------- */
 let MIC = null, MIC_ON = false, MIC_BASE = '', MIC_FINAL = '';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -1119,44 +1119,68 @@ function micInit(){
   btn.style.display = micSupported() ? 'flex' : 'none';
 }
 function micStop(){
-  if(MIC){ try{ MIC.stop(); }catch(e){} }
   MIC_ON = false;
+  if(MIC){ try{ MIC.onend = null; MIC.stop(); }catch(e){} MIC = null; }
   const btn = $('btnMic');
   if(btn) btn.classList.remove('on');
 }
-function toggleMic(){
-  if(!micSupported()){ toast('这个浏览器不支持语音输入'); return; }
-  if(MIC_ON){ micStop(); return; }
-  const btn = $('btnMic');
-  MIC_BASE = inpText();
-  MIC_FINAL = '';
-  MIC = new SR();
-  MIC.lang = 'zh-CN';
-  MIC.interimResults = true;
-  MIC.continuous = true;
-  MIC.onresult = (ev) => {
-    let interim = '';
+function micPaint(){
+  const el = $('inp');
+  el.textContent = (MIC_BASE + MIC_FINAL).replace(/\s+$/, '');
+  el.classList.toggle('is-empty', !el.textContent);
+  inpGrow();
+  $('btnSend').disabled = !inpText().trim();
+}
+function micStartRecognizer(){
+  const R = new SR();
+  MIC = R;
+  R.lang = 'zh-CN';
+  R.interimResults = true;
+  R.continuous = false;          // 安卓上 true 很不稳，用「一段一段」+ 自动续接
+  R.maxAlternatives = 1;
+  R.onresult = (ev) => {
     for(let i = ev.resultIndex; i < ev.results.length; i++){
       const r = ev.results[i];
       if(r.isFinal) MIC_FINAL += r[0].transcript;
-      else interim += r[0].transcript;
     }
-    const el = $('inp');
-    el.textContent = (MIC_BASE + MIC_FINAL + interim).replace(/\s+$/, '');
-    el.classList.toggle('is-empty', !el.textContent);
-    inpGrow();
-    $('btnSend').disabled = !inpText().trim();
+    micPaint();
   };
-  MIC.onerror = (ev) => {
+  R.onerror = (ev) => {
     const m = ev.error || '';
-    if(m === 'not-allowed' || m === 'service-not-allowed') toast('没有麦克风权限，去浏览器设置里允许');
-    else if(m === 'no-speech') toast('没听到声音');
-    else if(m !== 'aborted') toast('语音识别中断：' + m);
+    if(m === 'no-speech' || m === 'aborted') return;      // 正常收尾，不打扰
+    if(m === 'not-allowed' || m === 'service-not-allowed') toast('没有麦克风权限');
+    else if(m === 'audio-capture') toast('没有可用的麦克风');
+    else if(m === 'network') toast('语音识别需要联网');
+    else toast('语音识别出错：' + m);
     micStop();
   };
-  MIC.onend = () => { micStop(); };
-  try{ MIC.start(); MIC_ON = true; btn && btn.classList.add('on'); }
-  catch(e){ toast('启动语音失败：' + e.message); micStop(); }
+  R.onend = () => {
+    if(MIC_ON){                                              // 它自己断了就续上
+      setTimeout(() => { if(MIC_ON){ try{ R.start(); }catch(e){ micStop(); } } }, 200);
+    }
+  };
+  try{ R.start(); }
+  catch(e){ toast('启动语音失败：' + (e && e.message || e)); micStop(); }
+}
+
+async function toggleMic(){
+  if(!micSupported()){ toast('这个浏览器不支持语音输入'); return; }
+  if(MIC_ON){ micStop(); return; }
+  const btn = $('btnMic');
+  // 先主动要一次麦克风权限：失败时能给出明确原因，也避免识别器静默退出
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({audio: true});
+    st.getTracks().forEach(t => t.stop());
+  }catch(e){
+    toast(e && e.name === 'NotAllowedError' ? '麦克风权限被拒绝' : ('拿不到麦克风：' + (e && e.name || e)));
+    return;
+  }
+  MIC_BASE = inpText();
+  MIC_FINAL = '';
+  MIC_ON = true;
+  if(btn) btn.classList.add('on');
+  toast('正在听，说完会出字');
+  micStartRecognizer();
 }
 
 /* ---------- 发送：没发出去的消息留在本地，可重试 ---------- */
