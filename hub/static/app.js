@@ -5,6 +5,56 @@ let CHAT_GEN = 0;   // 切换会话即递增；迟到的响应据此丢弃，避
 
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/* ---------- 本地缓存：刷新后先拿本地数据渲染，再去服务器对齐 ---------- */
+const CACHE_SCHEMA = 'v1';
+let _idb = null;
+function idb(){
+  if(_idb) return _idb;
+  _idb = new Promise((res, rej) => {
+    try{
+      const r = indexedDB.open('aihub', 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        if(!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }catch(e){ rej(e); }
+  });
+  return _idb;
+}
+async function cacheGet(k){
+  try{
+    const db = await idb();
+    return await new Promise((res) => {
+      const q = db.transaction('kv', 'readonly').objectStore('kv').get(k);
+      q.onsuccess = () => res(q.result || null);
+      q.onerror = () => res(null);
+    });
+  }catch(e){ return null; }
+}
+async function cacheSet(k, v){
+  try{
+    const db = await idb();
+    await new Promise((res) => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(v, k);
+      tx.oncomplete = res; tx.onerror = res;
+    });
+  }catch(e){}
+}
+let _persistTimer = null;
+function persistChat(aid){
+  clearTimeout(_persistTimer);
+  _persistTimer = setTimeout(() => {
+    const c = CHAT_CACHE.get(aid);
+    if(!c) return;
+    const arr = [...c.msgs.values()].sort((a, b) => a.id - b.id).slice(-300);
+    cacheSet('chat:' + CACHE_SCHEMA + ':' + aid,
+             {msgs: arr, lastId: c.lastId, firstId: c.firstId, hasMore: c.hasMore, win: c.win});
+  }, 900);
+}
+
 const $ = (id) => document.getElementById(id);
 const esc = (s) => (s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const escAttr = esc;
@@ -177,13 +227,25 @@ function logout(){ api('api/logout', {method:'POST'}).finally(()=>{ location.rel
 /* ---------- 列表 ---------- */
 async function boot(){
   CHAT_CACHE.clear();   // 内存缓存不跨启动沿用，避免旧版本留下的脏数据
+  const cached = await cacheGet('agents:' + CACHE_SCHEMA);
+  if(cached && cached.length){
+    AGENTS = cached;
+    renderList();
+    show('s-list');
+    if(DESK()) placeholder();
+    const h0 = location.hash.replace('#','');
+    if(h0 && AGENTS.some(a => a.id === h0)) openAgent(h0);   // 先用本地数据开屏
+  }
   try{
     const d = await api('api/bootstrap');
     AGENTS = d.agents || [];
+    cacheSet('agents:' + CACHE_SCHEMA, AGENTS);
+    if(CUR){ const fresh = AGENTS.find(a => a.id === CUR.id); if(fresh) CUR = fresh; }
     renderList();
     loadModels();
+    if(CUR) return;                       // 会话已按缓存打开，不重开
     show('s-list');
-    if(DESK() && !CUR){ placeholder(); }
+    if(DESK()) placeholder();
     const h = location.hash.replace('#','');
     if(h && AGENTS.some(a=>a.id===h)) openAgent(h);
   }catch(e){ if(e.message !== '401') console.error(e); }
@@ -216,7 +278,15 @@ function renderList(){
 }
 
 async function refreshList(){
-  try{ const d = await api('api/bootstrap'); AGENTS = d.agents || []; renderList(); }catch(e){}
+  try{
+    const d = await api('api/bootstrap');
+    AGENTS = d.agents || [];
+    if(CUR){                       // 列表是全量重建的，CUR 要跟着换新对象，否则字段是旧的
+      const fresh = AGENTS.find(a => a.id === CUR.id);
+      if(fresh) CUR = fresh;
+    }
+    renderList();
+  }catch(e){}
 }
 
 /* 服务端推变更：一台设备删了 agent，另一台立刻知道 */
@@ -284,6 +354,17 @@ async function openAgent(id){
   $('chat').innerHTML = '';
   show('s-chat');
   document.body.classList.remove('login-mode');
+  if(!CHAT_CACHE.get(id)){
+    const saved = await cacheGet('chat:' + CACHE_SCHEMA + ':' + id);
+    if(gen !== CHAT_GEN) return;
+    if(saved && saved.msgs && saved.msgs.length){
+      CHAT_CACHE.set(id, {
+        msgs: new Map(saved.msgs.map(m => [m.id, m])),
+        lastId: saved.lastId || 0, firstId: saved.firstId || 0,
+        hasMore: !!saved.hasMore, win: saved.win || 50
+      });
+    }
+  }
   const cached = CHAT_CACHE.get(id);
   if(cached && cached.msgs.size){
     /* 先秒开：用内存里的缓存渲染，再去服务端补增量 */
@@ -339,6 +420,7 @@ async function pull(reset, keepAnchor){
     (d.messages || []).forEach(m => { LAST_ID = Math.max(LAST_ID, m.id); if(!FIRST_ID) FIRST_ID = m.id; draw(m); });
     HAS_MORE = !!d.has_more;
     const cc = cacheRebuild(aid, d.messages || [], HAS_MORE, WIN);
+    persistChat(aid);
     renderLoadMore();
     if(keepTop){
       const el = box.querySelector(`[data-id="${keepTop}"]`);
@@ -355,6 +437,7 @@ async function pull(reset, keepAnchor){
     if(d.agent && d.agent.id !== aid) return;
     const cc2 = cacheOf(aid);
     (d.messages || []).forEach(m => { LAST_ID = Math.max(LAST_ID, m.id); if(!FIRST_ID) FIRST_ID = m.id; draw(m); cachePut(cc2, m); });
+    persistChat(aid);
   }
   JOB = d.job;
   renderBrief();
@@ -1483,7 +1566,7 @@ function paintAgentInfo(){
   const nl = $('curNameLabel'); if(nl) nl.textContent = CUR.name || '';
   const model = CUR.model ? `<div class="kv"><b>模型</b><span>${esc(CUR.model)}</span></div>` : '';
   $('mInfo').innerHTML =
-    `<div class="r1"><span class="host">${esc(CUR.name)} · ${esc(CUR.host || '')}</span></div>
+    `<div class="r1"><span class="host">${esc(CUR.name)} · ${esc(CUR.host_label || CUR.host || '')}</span></div>
      <div class="kv"><b>目录</b><span title="点击复制" onclick="copyPath(this)">${esc(CUR.cwd || '—')}</span></div>
      <div class="kv"><b>本轮在</b><span style="color:#0F5B63" onclick="setWorkdir()">${esc(CUR.workdir || '（默认目录）')} · 点击切换</span></div>${model}`;
 }

@@ -1906,6 +1906,14 @@ systemctl is-active aihub-daemon && echo "==> 已上线：$HOST_NAME" || echo "!
         f = one("SELECT * FROM files WHERE id=?", (fid,))
         if not f or not f["stored"] or not os.path.exists(f["stored"]):
             return self._json({"error": "文件不在中枢，需要从机器上取"}, 404)
+        # 文件 id 是内容寻址的，内容永不改变：让它能被浏览器长期缓存、二次打开不重新下载
+        etag = '"%s"' % fid
+        if (self.headers.get("If-None-Match") or "").strip() == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "private, max-age=31536000, immutable")
+            self.end_headers()
+            return
         data = open(f["stored"], "rb").read()
         ctype = f["mime"] or "application/octet-stream"
         if (ctype.startswith("text/") or ctype in ("application/json", "application/xml",
@@ -1915,6 +1923,8 @@ systemctl is-active aihub-daemon && echo "==> 已上线：$HOST_NAME" || echo "!
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", "private, max-age=31536000, immutable")
         self.send_header("Content-Disposition",
                          "%s; filename*=UTF-8''%s" % ("attachment" if dl else "inline",
                                                       __import__("urllib.parse").parse.quote(f["name"])))
