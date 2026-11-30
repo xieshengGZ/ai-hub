@@ -1116,10 +1116,11 @@ let MIC = null, MIC_ON = false, MIC_BASE = '', MIC_FINAL = '', MIC_INTERIM = '';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 function micSupported(){ return !!SR; }
+const MIC_BLOCKED = /Android/i.test(navigator.userAgent);   // 安卓的识别走 Google 服务，这边不通
 function micInit(){
   const btn = $('btnMic');
   if(!btn) return;
-  btn.style.display = micSupported() ? 'flex' : 'none';
+  btn.style.display = (micSupported() && !MIC_BLOCKED) ? 'flex' : 'none';
 }
 function micBar(text, on){
   const b = $('micBar');
@@ -1181,7 +1182,7 @@ function micStartRecognizer(){
 }
 
 async function toggleMic(){
-  if(!micSupported()){ toast('这个浏览器不支持语音输入'); return; }
+  if(!micSupported() || MIC_BLOCKED){ toast('这个浏览器不支持语音输入'); return; }
   if(MIC_ON){ micStop(); return; }
   const btn = $('btnMic');
   try{
