@@ -1,5 +1,5 @@
 /* AI 中枢 · service worker：只缓存壳，不缓存数据 */
-const CACHE = 'aihub-v77';
+const CACHE = 'aihub-v78';
 const SHELL = ['./', 'index.html', 'app.css?v=40', 'app.js?v=104', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

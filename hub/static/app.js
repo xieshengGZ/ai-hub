@@ -917,7 +917,7 @@ function inpGrow(){
   const el = $('inp');
   if(!el || INP_H) return;          // 手动定高时不再自动长高
   el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+  el.style.height = Math.min(el.scrollHeight, 180) + 'px';
 }
 
 function inpClear(){
@@ -1969,7 +1969,8 @@ setTimeout(checkWebVer, 1500);
   });
   g.addEventListener('pointermove', (e) => {
     if(!drag) return;
-    const h = Math.max(36, Math.min(320, h0 - (e.clientY - y0)));
+    const maxH = Math.max(240, Math.min(720, window.innerHeight * 0.6));
+    const h = Math.max(36, Math.min(maxH, h0 - (e.clientY - y0)));
     INP_H = h;
     $('inp').style.height = h + 'px';
     $('inp').style.overflowY = 'auto';
