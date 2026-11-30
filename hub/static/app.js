@@ -1469,11 +1469,32 @@ async function deleteAgent(){
 /* ---------- 抽屉 ---------- */
 function paintAgentInfo(){
   if(!CUR) { $('mInfo').innerHTML = ''; return; }
+  const nl = $('curNameLabel'); if(nl) nl.textContent = CUR.name || '';
   const model = CUR.model ? `<div class="kv"><b>模型</b><span>${esc(CUR.model)}</span></div>` : '';
   $('mInfo').innerHTML =
     `<div class="r1"><span class="host">${esc(CUR.name)} · ${esc(CUR.host || '')}</span></div>
      <div class="kv"><b>目录</b><span title="点击复制" onclick="copyPath(this)">${esc(CUR.cwd || '—')}</span></div>
      <div class="kv"><b>本轮在</b><span style="color:#0F5B63" onclick="setWorkdir()">${esc(CUR.workdir || '（默认目录）')} · 点击切换</span></div>${model}`;
+}
+
+async function renameAgent(){
+  if(!CUR) return;
+  const v = prompt('这个会话叫什么名字？', CUR.name || '');
+  if(v === null) return;
+  const name = v.trim();
+  if(!name) return;
+  try{
+    const d = await api('api/agent/rename', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({agent: CUR.id, name})});
+    CUR.name = d.name;
+    CUR.monogram = d.monogram;
+    const a = AGENTS.find(x => x.id === CUR.id);
+    if(a){ a.name = d.name; a.monogram = d.monogram; }
+    $('chatName').textContent = d.name;
+    paintAgentInfo();
+    renderList();
+    toast('已改名');
+  }catch(e){ alert(e.message); }
 }
 
 async function setWorkdir(){

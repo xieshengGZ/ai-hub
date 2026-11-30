@@ -1548,6 +1548,21 @@ class Handler(BaseHTTPRequestHandler):
                      mid_, d.get("prompt") or "",
                      sort, 1 if d.get("always_on") else 0))
                 bump(); return self._json({"ok": True, "agent": aid})
+            if p == "/api/agent/rename":
+                d = self._body()
+                aid = d.get("agent", "")
+                name = (d.get("name") or "").strip()
+                if not one("SELECT id FROM agents WHERE id=? AND deleted=0", (aid,)):
+                    raise Api(404, "没有这个 agent")
+                if not name:
+                    raise Api(400, "名字不能为空")
+                if len(name) > 24:
+                    raise Api(400, "名字最多 24 个字")
+                if "\n" in name or "\r" in name:
+                    raise Api(400, "名字不能换行")
+                run("UPDATE agents SET name=?, monogram=? WHERE id=?", (name, name[0], aid))
+                bump()
+                return self._json({"ok": True, "name": name, "monogram": name[0]})
             if p == "/api/agent/workdir":
                 d = self._body()
                 aid = d.get("agent", "")
