@@ -142,7 +142,7 @@ svg{display:block}
   #s-list .nav .ttl h1{text-align:left;padding-left:6px}
   #s-chat .nav .ttl{padding-left:12px}
   #s-list .nav .ttl.center{text-align:left}
-  .chat{padding:22px 36px 10px;max-width:1200px;margin:0 auto;width:100%}
+  .chat{padding:22px max(28px, calc((100% - 1160px) / 2)) 10px;max-width:none;margin:0;width:100%}
   .msg{max-width:min(78%, 860px)}
   .composer{padding:14px 32px 22px}
   .composer .bar{max-width:1120px;margin:0 auto}
@@ -342,54 +342,61 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 
 .mdin{width:100%;padding:10px 12px;border:1px solid #D8DED6;border-radius:10px;font:inherit;font-size:14.5px;outline:0;background:#fff}
 
-/* ---------- 暗色主题（对齐 VS Code Dark+） ---------- */
+/* ---------- 暗色主题：夜蓝黑 + 黄铜 ---------- */
 [data-theme="dark"]{
-  --bg:#1e1e1e;        /* 编辑区背景 */
-  --paper:#252526;     /* 侧栏/卡片 */
-  --ink:#d4d4d4;       /* 正文 */
-  --ink2:#c8c8c8;
-  --sub:#9d9d9d;       /* 次要文字 */
-  --faint:#7a7a7a;
-  --line:#3c3c3c;      /* 边框 */
-  --line2:#2b2b2b;     /* 细分隔线 */
-  --teal:#3794ff;      /* 强调色 */
-  --teal-soft:#0d3a5c; /* 强调色底 */
-  --amber:#cca700;
-  --red:#f14c4c;
+  --bg:#0C0F14;          /* 画布 */
+  --paper:#131820;       /* 侧栏 / 面板 */
+  --ink:#DDE3EC;         /* 正文 */
+  --ink2:#C6CFDA;
+  --sub:#93A0B1;         /* 次要 */
+  --faint:#69788A;
+  --line:#252E3A;        /* 描边 */
+  --line2:#1B222C;       /* 细分隔 */
+  --teal:#D9A05B;        /* 黄铜：唯一强调色 */
+  --teal-soft:#2A2318;   /* 强调底色 */
+  --amber:#D9A05B;
+  --red:#E0655F;
 }
-[data-theme="dark"] body{background:#181818}
-[data-theme="dark"] .phone{background:#1e1e1e;border-color:#2b2b2b}
-[data-theme="dark"] .nav{background:#252526;border-bottom-color:#2b2b2b}
-[data-theme="dark"] .list{background:#252526}
-[data-theme="dark"] .row{border-bottom-color:#2b2b2b}
-[data-theme="dark"] .row:active,[data-theme="dark"] .row:hover{background:#2a2d2e}
-[data-theme="dark"] .grouphd{color:#8a8a8a}
-[data-theme="dark"] .grouphd::after{background:#2b2b2b}
-[data-theme="dark"] .msg.me{background:#0e4a73;color:#e8f1f8}
-[data-theme="dark"] .msg.ai{background:#2d2d2d;border-radius:10px;padding:10px 13px}
-[data-theme="dark"] .msg.ai .txt{color:#d4d4d4}
-[data-theme="dark"] .msg.ai .txt code{background:#1e1e1e;color:#ce9178}
-[data-theme="dark"] .msg.ai .txt pre{background:#1e1e1e;border-color:#3c3c3c;color:#d4d4d4}
-[data-theme="dark"] .msg .meta{color:#8a8a8a}
-[data-theme="dark"] .composer{background:#1e1e1e;border-top-color:#2b2b2b}
-[data-theme="dark"] .field{background:#2d2d2d;border-color:#3c3c3c}
-[data-theme="dark"] .field .inp{color:#d4d4d4}
-[data-theme="dark"] .field .inp:empty::before{color:#7a7a7a}
-[data-theme="dark"] .send{background:#0e639c}
-[data-theme="dark"] .send:disabled{background:#37373d}
-[data-theme="dark"] .send.stop{background:#a1260d}
-[data-theme="dark"] .sheet{background:#252526;border-color:#3c3c3c}
-[data-theme="dark"] .item{color:#d4d4d4}
-[data-theme="dark"] .item:hover,[data-theme="dark"] .item:active{background:#2a2d2e}
-[data-theme="dark"] .att-file,[data-theme="dark"] .att-chip{background:#2d2d2d;border-color:#3c3c3c;color:#d4d4d4}
-[data-theme="dark"] .inpgrab::after{background:#3c3c3c}
-[data-theme="dark"] .inpgrab:hover::after{background:#5a5a5a}
-[data-theme="dark"] img.att-img{background:#1e1e1e}
-[data-theme="dark"] .pv,[data-theme="dark"] .lightbox{background:#1e1e1e}
-[data-theme="dark"] .pvhd{border-bottom-color:#3c3c3c}
-[data-theme="dark"] .slash,[data-theme="dark"] .cmdbox > div{background:#252526;border-color:#3c3c3c}
-[data-theme="dark"] .split::after{background:transparent}
-[data-theme="dark"] .split:hover::after{background:#3c3c3c}
+[data-theme="dark"] body{background:#07090C}
+[data-theme="dark"] .phone{background:var(--bg);border-color:var(--line2)}
+[data-theme="dark"] .nav{background:var(--paper);border-bottom-color:var(--line2)}
+[data-theme="dark"] .list{background:var(--paper)}
+[data-theme="dark"] .row{border-bottom-color:var(--line2)}
+[data-theme="dark"] .row:active,[data-theme="dark"] .row:hover{background:#1A212B}
+[data-theme="dark"] .grouphd{color:var(--faint)}
+[data-theme="dark"] .grouphd::after{background:var(--line2)}
+[data-theme="dark"] .tag{background:#2A2318;color:#D9A05B}
+[data-theme="dark"] .msg.me{background:#1E2A38;color:#E4EBF3}
+[data-theme="dark"] .msg.ai{background:#151B24;border-radius:10px;padding:10px 13px}
+[data-theme="dark"] .msg.ai .txt{color:#D8DFE8}
+[data-theme="dark"] .msg.ai .txt code{background:#0F141B;color:#E6C68A}
+[data-theme="dark"] .msg.ai .txt pre{background:#0F141B;border-color:var(--line);color:#D8DFE8}
+[data-theme="dark"] .msg .meta{color:var(--faint)}
+[data-theme="dark"] .composer{background:var(--bg);border-top-color:var(--line2)}
+[data-theme="dark"] .field{background:#151B24;border-color:var(--line)}
+[data-theme="dark"] .field .inp{color:var(--ink)}
+[data-theme="dark"] .field .inp:empty::before{color:#5E6B7C}
+[data-theme="dark"] .send{background:#D9A05B;color:#1A1206}
+[data-theme="dark"] .send:disabled{background:#242C37;color:#5E6B7C}
+[data-theme="dark"] .send.stop{background:#8C3B36;color:#FBE9E7}
+[data-theme="dark"] .sheet{background:var(--paper);border-color:var(--line)}
+[data-theme="dark"] .item{color:var(--ink)}
+[data-theme="dark"] .item:hover,[data-theme="dark"] .item:active{background:#1A212B}
+[data-theme="dark"] .att-file,[data-theme="dark"] .att-chip{background:#151B24;border-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .inpgrab::after{background:#2A3442}
+[data-theme="dark"] .inpgrab:hover::after{background:#3C4A5C}
+[data-theme="dark"] img.att-img{background:#0F141B}
+[data-theme="dark"] .pv,[data-theme="dark"] .lightbox{background:#0A0D11}
+[data-theme="dark"] .pvhd{border-bottom-color:var(--line)}
+[data-theme="dark"] .slash,[data-theme="dark"] .cmdbox > div{background:var(--paper);border-color:var(--line)}
+[data-theme="dark"] .split:hover::after{background:var(--line)}
+
+/* 细滚动条：暗色 */
+[data-theme="dark"] ::-webkit-scrollbar{width:10px;height:10px}
+[data-theme="dark"] ::-webkit-scrollbar-track{background:transparent}
+[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#2A3442;border-radius:6px;border:2px solid transparent;background-clip:content-box}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover{background:#3C4A5C;background-clip:content-box}
+[data-theme="dark"]{scrollbar-color:#2A3442 transparent;scrollbar-width:thin}
 
 /* ---------- 空态：科幻介绍 ---------- */
 .hero{position:relative;flex:1;min-height:100%;display:flex;align-items:center;justify-content:center;
