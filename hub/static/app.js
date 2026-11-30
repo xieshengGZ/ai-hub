@@ -203,6 +203,19 @@ document.addEventListener('click', (e) => {
   if(tip && !e.target.closest('#rail')) tip.classList.remove('on');
 }, true);
 
+/* ---------- 侧栏收起/展开（桌面） ---------- */
+function sidebarCollapsed(){ return localStorage.getItem('sb') === '0'; }
+function applySidebar(){
+  const ph = document.querySelector('.phone');
+  if(!ph) return;
+  ph.classList.toggle('collapsed', sidebarCollapsed());
+  setTimeout(railSyncPos, 60);
+}
+function toggleSidebar(expand){
+  localStorage.setItem('sb', expand ? '1' : '0');
+  applySidebar();
+}
+
 /* ---------- 主题 ---------- */
 function themePref(){ return localStorage.getItem('theme') || 'auto'; }
 function applyTheme(){
@@ -2146,7 +2159,7 @@ setTimeout(checkWebVer, 1500);
   });
 })();
 
-applyTheme(); paintMode(); bindInput(); railInit(); boot(); startEvents(); loginPrefetch();
+applyTheme(); applySidebar(); paintMode(); bindInput(); railInit(); boot(); startEvents(); loginPrefetch();
 setTimeout(() => checkUpdate(false), 5000);
 document.addEventListener('input', e => {
   if(e.target && e.target.id === 'qInput'){

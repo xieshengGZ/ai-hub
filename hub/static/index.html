@@ -10,7 +10,7 @@
 <link rel="shortcut icon" href="icon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="app.css?v=45">
+<link rel="stylesheet" href="app.css?v=46">
 <script>
 (function(){
   try{
@@ -28,6 +28,8 @@
 <g id="i-back"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
 <g id="i-more"><circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/></g>
 <g id="i-stop"><rect x="7" y="7" width="10" height="10" rx="1.6" fill="currentColor"/></g>
+<g id="i-collapse"><path d="M14 6l-6 6 6 6M20 4v16" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g id="i-expand"><path d="M10 6l6 6-6 6M4 4v16" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
 <g id="i-send"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
 <g id="i-camera"><rect x="3.5" y="7" width="17" height="12" rx="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M8.5 7l1.2-2h4.6L15.5 7" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></g>
 <g id="i-image"><rect x="3.5" y="5" width="17" height="14" rx="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4.5 17l5-5 3.5 3.5L16 12l4 4.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></g>
@@ -89,6 +91,7 @@
       <div class="ic" onclick="openSheet('g')"><svg width="22" height="22"><use href="#i-menu"/></svg></div>
       <div class="ttl center"><h1>会话</h1></div>
       <div class="ic" onclick="newAgent()"><svg width="22" height="22"><use href="#i-plus"/></svg></div>
+      <div class="ic only-desk" onclick="toggleSidebar(false)" title="收起侧栏"><svg width="20" height="20"><use href="#i-collapse"/></svg></div>
     </div>
     <div class="list" id="agentList"></div>
   </section>
@@ -118,6 +121,8 @@
       </div>
     </div>
   </section>
+
+  <div class="sbext only-desk" id="sbExt" onclick="toggleSidebar(true)" title="展开侧栏"><svg width="20" height="20"><use href="#i-expand"/></svg></div>
 
   <div class="mask" id="mask" onclick="closeSheet()"></div>
 
@@ -282,6 +287,6 @@
 
 
 </div>
-<script src="app.js?v=114"></script>
+<script src="app.js?v=115"></script>
 </body>
 </html>
