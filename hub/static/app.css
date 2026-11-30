@@ -342,21 +342,54 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 
 .mdin{width:100%;padding:10px 12px;border:1px solid #D8DED6;border-radius:10px;font:inherit;font-size:14.5px;outline:0;background:#fff}
 
-/* ---------- 暗色主题 ---------- */
+/* ---------- 暗色主题（对齐 VS Code Dark+） ---------- */
 [data-theme="dark"]{
-  --bg:#0B0F0E; --paper:#111716; --ink:#E4EDE8; --ink2:#C2D0C8; --sub:#8B9C93; --faint:#66756D;
-  --line:#1E2825; --line2:#161E1B; --teal:#3FD6B0; --teal-soft:#12302A;
-  --amber:#D8A45A; --red:#E0705A;
+  --bg:#1e1e1e;        /* 编辑区背景 */
+  --paper:#252526;     /* 侧栏/卡片 */
+  --ink:#d4d4d4;       /* 正文 */
+  --ink2:#c8c8c8;
+  --sub:#9d9d9d;       /* 次要文字 */
+  --faint:#7a7a7a;
+  --line:#3c3c3c;      /* 边框 */
+  --line2:#2b2b2b;     /* 细分隔线 */
+  --teal:#3794ff;      /* 强调色 */
+  --teal-soft:#0d3a5c; /* 强调色底 */
+  --amber:#cca700;
+  --red:#f14c4c;
 }
-[data-theme="dark"] body{background:#070A09}
-[data-theme="dark"] .phone{background:var(--bg);border-color:var(--line)}
-[data-theme="dark"] .field .inp{color:var(--ink)}
-[data-theme="dark"] .msg.me .txt,[data-theme="dark"] .msg.me .md{background:#16302A;color:#DCEBE4}
-[data-theme="dark"] .msg.ai .txt,[data-theme="dark"] .msg.ai .md{background:#141B19;color:#DDE8E2}
-[data-theme="dark"] .att-file,[data-theme="dark"] .att-chip{background:#17201D;border-color:var(--line)}
-[data-theme="dark"] .sheet{background:#121918;border-color:var(--line)}
-[data-theme="dark"] .inpgrab::after{background:#2A3632}
-[data-theme="dark"] img.att-img{background:#0E1413}
+[data-theme="dark"] body{background:#181818}
+[data-theme="dark"] .phone{background:#1e1e1e;border-color:#2b2b2b}
+[data-theme="dark"] .nav{background:#252526;border-bottom-color:#2b2b2b}
+[data-theme="dark"] .list{background:#252526}
+[data-theme="dark"] .row{border-bottom-color:#2b2b2b}
+[data-theme="dark"] .row:active,[data-theme="dark"] .row:hover{background:#2a2d2e}
+[data-theme="dark"] .grouphd{color:#8a8a8a}
+[data-theme="dark"] .grouphd::after{background:#2b2b2b}
+[data-theme="dark"] .msg.me{background:#0e4a73;color:#e8f1f8}
+[data-theme="dark"] .msg.ai{background:#2d2d2d;border-radius:10px;padding:10px 13px}
+[data-theme="dark"] .msg.ai .txt{color:#d4d4d4}
+[data-theme="dark"] .msg.ai .txt code{background:#1e1e1e;color:#ce9178}
+[data-theme="dark"] .msg.ai .txt pre{background:#1e1e1e;border-color:#3c3c3c;color:#d4d4d4}
+[data-theme="dark"] .msg .meta{color:#8a8a8a}
+[data-theme="dark"] .composer{background:#1e1e1e;border-top-color:#2b2b2b}
+[data-theme="dark"] .field{background:#2d2d2d;border-color:#3c3c3c}
+[data-theme="dark"] .field .inp{color:#d4d4d4}
+[data-theme="dark"] .field .inp:empty::before{color:#7a7a7a}
+[data-theme="dark"] .send{background:#0e639c}
+[data-theme="dark"] .send:disabled{background:#37373d}
+[data-theme="dark"] .send.stop{background:#a1260d}
+[data-theme="dark"] .sheet{background:#252526;border-color:#3c3c3c}
+[data-theme="dark"] .item{color:#d4d4d4}
+[data-theme="dark"] .item:hover,[data-theme="dark"] .item:active{background:#2a2d2e}
+[data-theme="dark"] .att-file,[data-theme="dark"] .att-chip{background:#2d2d2d;border-color:#3c3c3c;color:#d4d4d4}
+[data-theme="dark"] .inpgrab::after{background:#3c3c3c}
+[data-theme="dark"] .inpgrab:hover::after{background:#5a5a5a}
+[data-theme="dark"] img.att-img{background:#1e1e1e}
+[data-theme="dark"] .pv,[data-theme="dark"] .lightbox{background:#1e1e1e}
+[data-theme="dark"] .pvhd{border-bottom-color:#3c3c3c}
+[data-theme="dark"] .slash,[data-theme="dark"] .cmdbox > div{background:#252526;border-color:#3c3c3c}
+[data-theme="dark"] .split::after{background:transparent}
+[data-theme="dark"] .split:hover::after{background:#3c3c3c}
 
 /* ---------- 空态：科幻介绍 ---------- */
 .hero{position:relative;flex:1;min-height:100%;display:flex;align-items:center;justify-content:center;
