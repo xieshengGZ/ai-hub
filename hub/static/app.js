@@ -68,12 +68,29 @@ function hhmm(ts){
 }
 
 async function api(path, opt){
-  const r = await fetch(path, Object.assign({credentials:'same-origin'}, opt||{}));
-  if(r.status === 401){ show('s-login'); throw new Error('401'); }
-  const ct = r.headers.get('content-type') || '';
-  const data = ct.includes('json') ? await r.json() : await r.text();
-  if(!r.ok) throw new Error((data && data.error) || ('HTTP ' + r.status));
-  return data;
+  opt = opt || {};
+  const ms = opt.timeout || 20000;
+  let timer = null, ctl = null;
+  const o = Object.assign({credentials:'same-origin'}, opt);
+  delete o.timeout;
+  if(window.AbortController){
+    ctl = new AbortController();
+    o.signal = ctl.signal;
+    timer = setTimeout(() => { try{ ctl.abort(); }catch(e){} }, ms);
+  }
+  try{
+    const r = await fetch(path, o);
+    if(r.status === 401){ show('s-login'); throw new Error('401'); }
+    const ct = r.headers.get('content-type') || '';
+    const data = ct.includes('json') ? await r.json() : await r.text();
+    if(!r.ok) throw new Error((data && data.error) || ('HTTP ' + r.status));
+    return data;
+  }catch(e){
+    if(e && (e.name === 'AbortError' || /aborted/i.test(e.message || ''))) throw new Error('超时，请重试');
+    throw e;
+  }finally{
+    if(timer) clearTimeout(timer);
+  }
 }
 
 const DESK = () => window.matchMedia('(min-width:900px)').matches;
@@ -474,7 +491,7 @@ function startEvents(){
 
 /* 不再定时轮询：进入拉一次，回到前台拉一次，其余靠手动 */
 document.addEventListener('visibilitychange', () => {
-  if(document.visibilityState === 'visible') checkUpdate(false);
+  if(document.visibilityState === 'visible'){ checkUpdate(false); pendSweep(); if(CUR) pendRender(); }
   if(document.hidden) return;
   if(!$('s-list').classList.contains('hide')) refreshList();
   if(CUR && !$('s-chat').classList.contains('hide')) pull(false).catch(()=>{});
@@ -1214,8 +1231,21 @@ function pendBubbleHtml(it){
         `<span class="pdrop" onclick="pendDrop('${it.cid}')">删除</span>`
       : `<span class="spin"></span>发送中…`) + `</div>`;
 }
+function pendSweep(){
+  // 页面被挂起/断网时留下的「发送中」，超过 30 秒就判失败，别一直转圈
+  let dirty = false;
+  Object.keys(PENDING).forEach(a => {
+    (PENDING[a] || []).forEach(it => {
+      if(it.st === 'sending' && (!it.ts || Date.now() - it.ts > 30000)){
+        it.st = 'failed'; it.err = it.err || '超时，请重试'; dirty = true;
+      }
+    });
+  });
+  if(dirty) pendSave();
+}
 function pendRender(){
   if(!CUR) return;
+  pendSweep();
   const box = $('chat');
   box.querySelectorAll('.msg.pend').forEach(el => el.remove());
   const list = pendList(CUR.id);
@@ -1241,7 +1271,7 @@ async function sendText(text){
   if(!CUR || !text) return;
   const agent = CUR.id;
   const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  (PENDING[agent] = PENDING[agent] || []).push({cid, text, st: 'sending'});
+  (PENDING[agent] = PENDING[agent] || []).push({cid, text, st: 'sending', ts: Date.now()});
   pendSave();
   pendRender();
   try{
@@ -2340,7 +2370,7 @@ setTimeout(checkWebVer, 1500);
   });
 })();
 
-applyTheme(); applySidebar(); paintMode(); bindInput(); railInit(); micInit(); boot(); startEvents(); loginPrefetch();
+applyTheme(); applySidebar(); paintMode(); bindInput(); railInit(); micInit(); pendSweep(); boot(); startEvents(); loginPrefetch();
 setTimeout(() => checkUpdate(false), 5000);
 document.addEventListener('input', e => {
   if(e.target && e.target.id === 'qInput'){
