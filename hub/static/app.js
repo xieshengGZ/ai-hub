@@ -1109,6 +1109,29 @@ function inpApplyHeight(){
   if(!el) return;
   if(INP_H){ el.style.height = INP_H + 'px'; el.style.overflowY = 'auto'; }
 }
+function inpCaretIntoView(){
+  const el = $('inp');
+  if(!el) return;
+  if(el.scrollHeight <= el.clientHeight + 2) { el.scrollTop = 0; return; }
+  const sel = window.getSelection();
+  if(!sel || !sel.rangeCount || !el.contains(sel.anchorNode)) return;
+  let rect = null;
+  try{
+    const r = sel.getRangeAt(0).cloneRange();
+    r.collapse(false);
+    rect = r.getBoundingClientRect();
+    if(!rect || (!rect.height && !rect.top)){
+      const node = sel.anchorNode && (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentNode : sel.anchorNode);
+      rect = node && node.getBoundingClientRect ? node.getBoundingClientRect() : null;
+    }
+  }catch(e){ return; }
+  if(!rect) return;
+  const box = el.getBoundingClientRect();
+  const pad = 6;
+  if(rect.bottom > box.bottom - pad) el.scrollTop += rect.bottom - box.bottom + pad;
+  else if(rect.top < box.top + pad) el.scrollTop -= (box.top - rect.top) + pad;
+}
+
 function inpGrow(){
   const el = $('inp');
   if(!el || INP_H) return;          // 手动定高时不再自动长高
@@ -1413,6 +1436,7 @@ function useSkill(i){
   el.focus();
   try{ const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }catch(e){}
+  inpCaretIntoView();
 }
 
 /* ---------- 拖拽 / 粘贴上传 ---------- */
@@ -1505,6 +1529,7 @@ function useFile(i){
   el.focus();
   try{ const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }catch(e){}
+  inpCaretIntoView();
 }
 
 function pick(kind){
@@ -2075,13 +2100,10 @@ function closeSheet(fromHistory){
 })();
 function bindInput(){
   const ta = $('inp');
-  const grow = () => {
-    ta.style.height = 'auto';
-    ta.style.height = Math.min(ta.scrollHeight, 110) + 'px';
-  };
   ta.classList.add('is-empty');
   ta.addEventListener('input', () => {
-    grow();
+    inpGrow();
+    inpCaretIntoView();
     const t = inpText();
     ta.classList.toggle('is-empty', !t.trim());
     $('btnSend').disabled = !t.trim();
@@ -2093,7 +2115,8 @@ function bindInput(){
     document.execCommand('insertText', false, t);
   });
   ta.addEventListener('compositionstart', () => { COMPOSING = true; });
-  ta.addEventListener('compositionend', () => { COMPOSING = false; slashCheck(); });
+  ta.addEventListener('compositionend', () => { COMPOSING = false; slashCheck(); inpCaretIntoView(); });
+  ta.addEventListener('focus', () => setTimeout(inpCaretIntoView, 50));
   ta.addEventListener('keydown', (e) => {
     if(AT.length){
       if(e.key === 'ArrowDown'){ e.preventDefault(); AT_IDX = (AT_IDX + 1) % AT.length; atPaint(); return; }
@@ -2282,6 +2305,7 @@ setTimeout(checkWebVer, 1500);
     INP_H = h;
     $('inp').style.height = h + 'px';
     $('inp').style.overflowY = 'auto';
+    inpCaretIntoView();
   });
   const stop = () => {
     if(!drag) return;
