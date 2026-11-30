@@ -307,6 +307,7 @@ function startEvents(){
 
 /* 不再定时轮询：进入拉一次，回到前台拉一次，其余靠手动 */
 document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible') checkUpdate(false);
   if(document.hidden) return;
   if(!$('s-list').classList.contains('hide')) refreshList();
   if(CUR && !$('s-chat').classList.contains('hide')) pull(false).catch(()=>{});
@@ -464,7 +465,33 @@ function followUp(){
   });
 }
 
+/* ---------- 版本探测：页面代码有更新就整页重载 ---------- */
+const MY_VER = (function(){
+  try{
+    const sc = [...document.scripts].find(s => /app\.js\?v=/.test(s.src || ''));
+    const m = sc && sc.src.match(/v=(\d+)/);
+    return m ? m[1] : '';
+  }catch(e){ return ''; }
+})();
+let LAST_VER_CHECK = 0;
+async function checkUpdate(force){
+  if(!MY_VER) return false;
+  const t = Date.now();
+  if(!force && t - LAST_VER_CHECK < 60000) return false;
+  LAST_VER_CHECK = t;
+  try{
+    const d = await api('api/webver');
+    if(d && d.v && d.v !== MY_VER){
+      toast('有新版本，正在重新加载…');
+      setTimeout(() => location.reload(), 600);
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
 async function refreshChat(){
+  if(await checkUpdate(true)) return;          // 页面代码更新了，直接重载
   if(!CUR) return;
   try{ await pull(false); toast('已刷新'); }catch(e){ toast('刷新失败：' + e.message); }
 }
@@ -1962,6 +1989,7 @@ setTimeout(checkWebVer, 1500);
 })();
 
 paintMode(); bindInput(); boot(); startEvents(); loginPrefetch();
+setTimeout(() => checkUpdate(false), 5000);
 document.addEventListener('input', e => {
   if(e.target && e.target.id === 'qInput'){
     clearTimeout(Q_TIMER); Q_TIMER = setTimeout(doSearch, 300);
