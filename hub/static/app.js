@@ -1113,7 +1113,8 @@ function inpGrow(){
   const keep = chat ? chat.scrollTop : 0;
   const before = el.offsetHeight;
   el.style.height = 'auto';
-  const want = Math.min(el.scrollHeight, 180);
+  const cap = Math.max(180, Math.min(360, Math.round(window.innerHeight * 0.45)));
+  const want = Math.min(el.scrollHeight, cap);
   if(Math.abs(want - before) > 1) el.style.height = want + 'px';   // 高度没变就不动布局
   if(chat){
     // 输入框长高会压缩聊天区：吸底就继续吸底，否则把原位置还回去，避免"跳回顶部"
