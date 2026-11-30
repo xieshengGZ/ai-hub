@@ -591,6 +591,7 @@ async function pull(reset, keepAnchor){
     const cc = cacheRebuild(aid, d.messages || [], HAS_MORE, WIN);
     persistChat(aid);
     renderLoadMore();
+    pendRender();
     railRebuild();
     if(keepTop){
       const el = box.querySelector(`[data-id="${keepTop}"]`);
@@ -608,6 +609,7 @@ async function pull(reset, keepAnchor){
     const cc2 = cacheOf(aid);
     (d.messages || []).forEach(m => { LAST_ID = Math.max(LAST_ID, m.id); if(!FIRST_ID) FIRST_ID = m.id; draw(m); cachePut(cc2, m); });
     persistChat(aid);
+    pendRender();
     railRebuild();
   }
   JOB = d.job;
@@ -1136,19 +1138,11 @@ function pendRender(){
 }
 function pendUpdate(cid, patch){
   if(!CUR) return;
-  const list = pendList(CUR.id);
-  const it = list.find(x => x.cid === cid);
+  const it = pendList(CUR.id).find(x => x.cid === cid);
   if(!it) return;
   Object.assign(it, patch);
   pendSave();
-  if(patch.st === 'failed'){
-    const el = document.querySelector(`.msg.pend[data-pend="${cid}"]`);
-    if(el){
-      el.classList.add('bad');
-      const m = el.querySelector('.pmeta');
-      if(m) m.innerHTML = pendBubbleHtml(it).replace('<div class="pmeta">', '').replace(/<\/div>$/, '');
-    }
-  }
+  pendRender();          // 只改数据，DOM 全量重建，避免节点被重绘后找不着
 }
 
 async function sendText(text){
@@ -1178,18 +1172,24 @@ async function sendText(text){
 
 function pendRetry(cid){
   if(!CUR) return;
-  const it = pendList(CUR.id).find(x => x.cid === cid);
+  const agent = CUR.id;                       // 记下来：重试期间可能切会话
+  const it = pendList(agent).find(x => x.cid === cid);
   if(!it) return;
   it.st = 'sending'; it.err = '';
   pendSave(); pendRender();
   (async () => {
     try{
       await api('api/send', {method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({agent: CUR.id, text: it.text, mode: MODE})});
-      PENDING[CUR.id] = pendList(CUR.id).filter(x => x.cid !== cid);
-      if(!PENDING[CUR.id].length) delete PENDING[CUR.id];
-      pendSave(); pendRender(); await pull(false);
-    }catch(e){ pendUpdate(cid, {st: 'failed', err: (e && e.message) || '网络不通'}); }
+        body: JSON.stringify({agent, text: it.text, mode: MODE})});
+      PENDING[agent] = pendList(agent).filter(x => x.cid !== cid);
+      if(!PENDING[agent].length) delete PENDING[agent];
+      pendSave();
+      if(CUR && CUR.id === agent){ pendRender(); await pull(false); }
+    }catch(e){
+      const it2 = pendList(agent).find(x => x.cid === cid);
+      if(it2){ it2.st = 'failed'; it2.err = (e && e.message) || '网络不通'; pendSave(); }
+      if(CUR && CUR.id === agent) pendRender();
+    }
   })();
 }
 function pendDrop(cid){
