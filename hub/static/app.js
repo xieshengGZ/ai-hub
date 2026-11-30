@@ -1837,6 +1837,75 @@ function checkWebVer(){
   }).catch(() => {});
 }
 setTimeout(checkWebVer, 1500);
+/* ---------- 桌面端：拖拽调整面板宽度 ---------- */
+(function(){
+  const root = document.documentElement;
+  const saved = localStorage.getItem('listw');
+  if(saved) root.style.setProperty('--listw', saved + 'px');
+
+  const sp = document.getElementById('split');
+  if(sp){
+    let dragging = false, startX = 0, startW = 0;
+    sp.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      sp.classList.add('on');
+      sp.setPointerCapture(e.pointerId);
+      startX = e.clientX;
+      startW = parseInt(getComputedStyle(root).getPropertyValue('--listw') || '360', 10) || 360;
+      e.preventDefault();
+    });
+    sp.addEventListener('pointermove', (e) => {
+      if(!dragging) return;
+      const w = Math.max(240, Math.min(640, startW + (e.clientX - startX)));
+      root.style.setProperty('--listw', w + 'px');
+    });
+    const stop = () => {
+      if(!dragging) return;
+      dragging = false;
+      sp.classList.remove('on');
+      const w = parseInt(getComputedStyle(root).getPropertyValue('--listw') || '360', 10) || 360;
+      localStorage.setItem('listw', String(w));
+    };
+    sp.addEventListener('pointerup', stop);
+    sp.addEventListener('pointercancel', stop);
+    sp.addEventListener('dblclick', () => {
+      root.style.removeProperty('--listw');
+      localStorage.removeItem('listw');
+    });
+  }
+
+  // 右侧抽屉：按住左边缘拖动改宽度
+  const SHEET_MIN = 320, SHEET_MAX = 900;
+  let sheet = null, sx = 0, sw = 0;
+  document.addEventListener('pointerdown', (e) => {
+    if(window.innerWidth < 900) return;
+    const el = e.target.closest('.sheet.on');
+    if(!el) return;
+    if(e.clientX - el.getBoundingClientRect().left > 8) return;
+    sheet = el; sx = e.clientX; sw = el.getBoundingClientRect().width;
+    el.style.transition = 'none';
+    el.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  document.addEventListener('pointermove', (e) => {
+    if(!sheet) return;
+    const w = Math.max(SHEET_MIN, Math.min(SHEET_MAX, sw - (e.clientX - sx)));
+    sheet.style.width = w + 'px';
+  });
+  const endSheet = () => {
+    if(!sheet) return;
+    localStorage.setItem('sheetw:' + sheet.id, sheet.style.width || '');
+    sheet.style.transition = '';
+    sheet = null;
+  };
+  document.addEventListener('pointerup', endSheet);
+  document.addEventListener('pointercancel', endSheet);
+  document.querySelectorAll('.sheet').forEach(el => {
+    const w = localStorage.getItem('sheetw:' + el.id);
+    if(w && window.innerWidth >= 900) el.style.width = w;
+  });
+})();
+
 paintMode(); bindInput(); boot(); startEvents(); loginPrefetch();
 document.addEventListener('input', e => {
   if(e.target && e.target.id === 'qInput'){
