@@ -1121,8 +1121,8 @@ function micInit(){
 function micBar(text, on){
   const b = $('micBar');
   if(!b) return;
-  b.textContent = text || '';
-  b.classList.toggle('on', !!on);
+  b.textContent = '';
+  b.classList.remove('on');
 }
 function micStop(){
   MIC_ON = false;
