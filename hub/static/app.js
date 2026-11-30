@@ -1077,7 +1077,10 @@ function md(src){
 
 function inpText(){
   const el = $('inp');
-  return (el.innerText || '').replace(/\u00a0/g, ' ');
+  // 空的 contenteditable 的 innerText 往往是 "\n"，直接回 '' ，否则语音输入会先带出一个换行
+  const raw = (el.innerText || '').replace(/\u00a0/g, ' ');
+  if(!raw.trim()) return '';
+  return raw.replace(/^[\n\r]+/, '').replace(/[\n\r]+$/, '');
 }
 let INP_H = parseInt(localStorage.getItem('inph') || '0', 10) || 0;
 function inpApplyHeight(){
