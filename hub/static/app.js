@@ -1003,7 +1003,11 @@ function paintSendBtn(){
   b.classList.toggle('stop', running);
   b.innerHTML = '<svg width="22" height="22"><use href="#' + (running ? 'i-stop' : 'i-send') + '"/></svg>';
   b.setAttribute('onclick', running ? 'cancelJob()' : 'send()');
-  b.disabled = running ? false : !(inpText().trim());
+  // 任务在跑：按钮是「中止」，无论输入框有没有字都不能变灰
+  if(running){ b.disabled = false; b.removeAttribute('aria-disabled'); return; }
+  const empty = !inpText().trim();
+  b.disabled = empty;
+  if(empty) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
 }
 
 /* 极简 markdown：代码块、行内代码、加粗 */
@@ -1155,7 +1159,7 @@ function inpClear(){
   el.textContent = '';
   el.style.height = '';
   el.classList.add('is-empty');
-  $('btnSend').disabled = true;
+  paintSendBtn();
 }
 
 function normalizeSkill(text){
@@ -1430,7 +1434,7 @@ function useSkill(i){
   const el = $('inp');
   el.textContent = '/skill:' + s.id + ' ';
   el.classList.remove('is-empty');
-  $('btnSend').disabled = false;
+  paintSendBtn();
   inpGrow();
   closeSlash();
   el.focus();
@@ -1523,7 +1527,7 @@ function useFile(i){
   const head = m ? t.slice(0, m.index + m[1].length) : t + ' ';
   el.textContent = head + '@' + f.name + ' ';
   el.classList.remove('is-empty');
-  $('btnSend').disabled = false;
+  paintSendBtn();
   inpGrow();
   closeAt();
   el.focus();
@@ -2106,7 +2110,7 @@ function bindInput(){
     inpCaretIntoView();
     const t = inpText();
     ta.classList.toggle('is-empty', !t.trim());
-    $('btnSend').disabled = !t.trim();
+    paintSendBtn();
     if(!COMPOSING){ slashCheck(); atCheck(); }
   });
   ta.addEventListener('paste', (e) => {
