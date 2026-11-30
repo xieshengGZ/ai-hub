@@ -479,3 +479,13 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
   .phone.collapsed #s-chat .nav{padding-left:56px}
   .phone.collapsed .hero2{padding-top:56px}
 }
+
+/* ---------- 未发出的消息 ---------- */
+.msg.pend{opacity:.9}
+.msg.pend .pmeta{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--sub)}
+.msg.pend .pmeta .spin{width:11px;height:11px;border-width:2px}
+.msg.pend.bad{background:color-mix(in srgb, var(--red) 10%, var(--teal-soft))}
+.msg.pend .perr{color:var(--red)}
+.msg.pend .pretry{color:var(--teal);cursor:pointer;font-weight:600}
+.msg.pend .pdrop{color:var(--sub);cursor:pointer}
+.msg.pend .ptxt{white-space:pre-wrap}

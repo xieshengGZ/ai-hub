@@ -547,6 +547,7 @@ async function openAgent(id){
     try{ await pull(true); }catch(e){ if(gen === CHAT_GEN) $('chatSub').textContent = '加载失败：' + e.message; }
   }
   if(gen !== CHAT_GEN) return;
+  pendRender();
   loadSkillCache(); loadFileCache();
   try{ history.pushState({chat: id}, '', '#' + id); }catch(e){}
 }
@@ -1105,17 +1106,104 @@ function normalizeSkill(text){
   return SKILLS.some(s => s.id === m[1]) ? '/skill:' + text.slice(1) : text;
 }
 
+/* ---------- 发送：没发出去的消息留在本地，可重试 ---------- */
+let PENDING = {};
+try{ PENDING = JSON.parse(localStorage.getItem('pending') || '{}') || {}; }catch(e){ PENDING = {}; }
+function pendSave(){ try{ localStorage.setItem('pending', JSON.stringify(PENDING)); }catch(e){} }
+function pendList(agent){ return PENDING[agent] || []; }
+
+function pendBubbleHtml(it){
+  const bad = it.st === 'failed';
+  return `<div class="pmeta">` + (bad
+      ? `<span class="perr">发送失败${it.err ? '：' + esc(it.err) : ''}</span>` +
+        `<span class="pretry" onclick="pendRetry('${it.cid}')">重试</span>` +
+        `<span class="pdrop" onclick="pendDrop('${it.cid}')">删除</span>`
+      : `<span class="spin"></span>发送中…`) + `</div>`;
+}
+function pendRender(){
+  if(!CUR) return;
+  const box = $('chat');
+  box.querySelectorAll('.msg.pend').forEach(el => el.remove());
+  const list = pendList(CUR.id);
+  list.forEach(it => {
+    const el = document.createElement('div');
+    el.className = 'msg me pend' + (it.st === 'failed' ? ' bad' : '');
+    el.dataset.pend = it.cid;
+    el.innerHTML = `<div class="ptxt">${esc(it.text)}</div>` + pendBubbleHtml(it);
+    box.appendChild(el);
+  });
+  if(list.length && window.STICK) box.scrollTop = box.scrollHeight;
+}
+function pendUpdate(cid, patch){
+  if(!CUR) return;
+  const list = pendList(CUR.id);
+  const it = list.find(x => x.cid === cid);
+  if(!it) return;
+  Object.assign(it, patch);
+  pendSave();
+  if(patch.st === 'failed'){
+    const el = document.querySelector(`.msg.pend[data-pend="${cid}"]`);
+    if(el){
+      el.classList.add('bad');
+      const m = el.querySelector('.pmeta');
+      if(m) m.innerHTML = pendBubbleHtml(it).replace('<div class="pmeta">', '').replace(/<\/div>$/, '');
+    }
+  }
+}
+
+async function sendText(text){
+  if(!CUR || !text) return;
+  const agent = CUR.id;
+  const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  (PENDING[agent] = PENDING[agent] || []).push({cid, text, st: 'sending'});
+  pendSave();
+  pendRender();
+  try{
+    await api('api/send', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({agent, text, mode: MODE})});
+    PENDING[agent] = pendList(agent).filter(x => x.cid !== cid);
+    if(!PENDING[agent].length) delete PENDING[agent];
+    pendSave();
+    const el = document.querySelector(`.msg.pend[data-pend="${cid}"]`);
+    if(el) el.remove();
+    if(CUR && CUR.id === agent){
+      await pull(false);
+      setTimeout(loadStaged, 1500);
+      followUp();
+    }
+  }catch(e){
+    pendUpdate(cid, {st: 'failed', err: (e && e.message) || '网络不通'});
+  }
+}
+
+function pendRetry(cid){
+  if(!CUR) return;
+  const it = pendList(CUR.id).find(x => x.cid === cid);
+  if(!it) return;
+  it.st = 'sending'; it.err = '';
+  pendSave(); pendRender();
+  (async () => {
+    try{
+      await api('api/send', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({agent: CUR.id, text: it.text, mode: MODE})});
+      PENDING[CUR.id] = pendList(CUR.id).filter(x => x.cid !== cid);
+      if(!PENDING[CUR.id].length) delete PENDING[CUR.id];
+      pendSave(); pendRender(); await pull(false);
+    }catch(e){ pendUpdate(cid, {st: 'failed', err: (e && e.message) || '网络不通'}); }
+  })();
+}
+function pendDrop(cid){
+  if(!CUR) return;
+  PENDING[CUR.id] = pendList(CUR.id).filter(x => x.cid !== cid);
+  if(!PENDING[CUR.id].length) delete PENDING[CUR.id];
+  pendSave(); pendRender();
+}
+
 async function send(){
   const text = normalizeSkill(inpText().trim());
   if(!text || !CUR) return;
   inpClear();
-  try{
-    await api('api/send', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({agent: CUR.id, text, mode: MODE})});
-    await pull(false);
-    setTimeout(loadStaged, 1500);
-    followUp();
-  }catch(e){ alert(e.message); }
+  await sendText(text);
 }
 
 async function cancelJob(){
