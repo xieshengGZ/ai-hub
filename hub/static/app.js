@@ -97,11 +97,45 @@ function show(id){
 }
 
 function placeholder(){
-  $('chatName').textContent = '会话';
+  $('chatName').textContent = '企业 AI 中枢';
   $('chatSub').textContent = '从左侧选一个 agent';
-  $('chat').innerHTML = '<div class="empty">选一个 agent 开始</div>';
+  $('chat').innerHTML = `
+    <div class="hero">
+      <div class="nx-bg"></div><div class="nx-scan"></div>
+      <div class="hero-in">
+        <div class="hero-k">SECURE LINK · AGENT MESH</div>
+        <h1>企业 AI 中枢</h1>
+        <p class="hero-p">一个壳，把浏览器、手机和它们背后的 agent 连起来。<br>
+          壳只做两件事：把消息带过去，把文件带回来。</p>
+        <div class="hero-grid">
+          <div><b>消息通道</b><span>长轮询领任务，流式回传文本；断线重连、超时回收、随时中止。</span></div>
+          <div><b>文件</b><span>上行落进工作目录并注入路径；下行挂在回复下面，点开就能看。</span></div>
+          <div><b>技能</b><span>装在机器上，装进会话才生效；斜杠 /skill: 直接调。</span></div>
+          <div><b>多机</b><span>每台机器一个守护进程，中枢不知道它藏在哪个网里。</span></div>
+        </div>
+        <div class="hero-foot">← 从左侧选一个会话开始</div>
+      </div>
+    </div>`;
   JOB = null;
 }
+
+/* ---------- 主题 ---------- */
+function themePref(){ return localStorage.getItem('theme') || 'auto'; }
+function applyTheme(){
+  const p = themePref();
+  const dark = p === 'dark' || (p === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const el = document.getElementById('themeLabel');
+  if(el) el.textContent = p === 'auto' ? '跟随系统' : (p === 'dark' ? '暗色' : '亮色');
+}
+function cycleTheme(){
+  const order = ['auto', 'light', 'dark'];
+  const next = order[(order.indexOf(themePref()) + 1) % order.length];
+  localStorage.setItem('theme', next);
+  applyTheme();
+  toast('主题：' + (next === 'auto' ? '跟随系统' : next === 'dark' ? '暗色' : '亮色'));
+}
+try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if(themePref() === 'auto') applyTheme(); }); }catch(e){}
 
 /* ---------- 登录 ---------- */
 let NX_DONE = false;
@@ -1989,7 +2023,7 @@ setTimeout(checkWebVer, 1500);
   });
 })();
 
-paintMode(); bindInput(); boot(); startEvents(); loginPrefetch();
+applyTheme(); paintMode(); bindInput(); boot(); startEvents(); loginPrefetch();
 setTimeout(() => checkUpdate(false), 5000);
 document.addEventListener('input', e => {
   if(e.target && e.target.id === 'qInput'){

@@ -10,7 +10,16 @@
 <link rel="shortcut icon" href="icon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="app.css?v=40">
+<link rel="stylesheet" href="app.css?v=41">
+<script>
+(function(){
+  try{
+    var p = localStorage.getItem('theme') || 'auto';
+    var dark = p === 'dark' || (p === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  }catch(e){}
+})();
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -178,6 +187,7 @@
   <div class="sheet" id="sheet-g">
     <div class="grab"></div>
     <div class="sh"><b>更多</b><button class="x" onclick="closeSheet()"><svg width="20" height="20"><use href="#i-close"/></svg></button></div>
+    <button class="item" onclick="cycleTheme()"><span class="nm">主题</span><span class="r" id="themeLabel">跟随系统</span></button>
     <button class="item" onclick="openSheet('s')"><span class="nm">搜索消息与文件</span></button>
     <button class="item" onclick="openSheet('sec')"><span class="nm">安全 / 两步验证</span><span class="r" id="secLabel"></span></button>
     <button class="item" onclick="openSheet('models')"><span class="nm">模型配置</span><span class="r" id="modelCount"></span></button>
@@ -271,6 +281,6 @@
 
 
 </div>
-<script src="app.js?v=109"></script>
+<script src="app.js?v=110"></script>
 </body>
 </html>

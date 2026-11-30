@@ -341,3 +341,37 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
   background:#FAFBF9;color:var(--sub);font:inherit;font-size:12.5px;cursor:pointer}
 
 .mdin{width:100%;padding:10px 12px;border:1px solid #D8DED6;border-radius:10px;font:inherit;font-size:14.5px;outline:0;background:#fff}
+
+/* ---------- 暗色主题 ---------- */
+[data-theme="dark"]{
+  --bg:#0B0F0E; --paper:#111716; --ink:#E4EDE8; --ink2:#C2D0C8; --sub:#8B9C93; --faint:#66756D;
+  --line:#1E2825; --line2:#161E1B; --teal:#3FD6B0; --teal-soft:#12302A;
+  --amber:#D8A45A; --red:#E0705A;
+}
+[data-theme="dark"] body{background:#070A09}
+[data-theme="dark"] .phone{background:var(--bg);border-color:var(--line)}
+[data-theme="dark"] .field .inp{color:var(--ink)}
+[data-theme="dark"] .msg.me .txt,[data-theme="dark"] .msg.me .md{background:#16302A;color:#DCEBE4}
+[data-theme="dark"] .msg.ai .txt,[data-theme="dark"] .msg.ai .md{background:#141B19;color:#DDE8E2}
+[data-theme="dark"] .att-file,[data-theme="dark"] .att-chip{background:#17201D;border-color:var(--line)}
+[data-theme="dark"] .sheet{background:#121918;border-color:var(--line)}
+[data-theme="dark"] .inpgrab::after{background:#2A3632}
+[data-theme="dark"] img.att-img{background:#0E1413}
+
+/* ---------- 空态：科幻介绍 ---------- */
+.hero{position:relative;flex:1;min-height:100%;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;border-radius:0;color:#c8f5e0;
+  font-family:"SF Mono",ui-monospace,Menlo,Consolas,"Noto Sans CJK SC",monospace}
+.hero .nx-bg,.hero .nx-scan{position:absolute;inset:0;pointer-events:none}
+.hero .nx-bg{inset:-10%}
+.hero-in{position:relative;z-index:2;max-width:760px;padding:44px 34px;text-align:left}
+.hero-k{font-size:11px;letter-spacing:.34em;color:#58c9a6;opacity:.9;margin-bottom:18px}
+.hero h1{font-size:34px;letter-spacing:.04em;color:#eafff6;font-weight:600;margin-bottom:14px;
+  text-shadow:0 0 26px rgba(63,255,205,.25)}
+.hero-p{font-size:14.5px;line-height:1.85;color:#9fd8c6;margin-bottom:28px}
+.hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-bottom:28px}
+.hero-grid > div{border-left:2px solid rgba(63,214,176,.35);padding:2px 0 2px 12px}
+.hero-grid b{display:block;font-size:13.5px;color:#bff0dd;letter-spacing:.06em;margin-bottom:4px}
+.hero-grid span{font-size:12.5px;line-height:1.7;color:#86a89c}
+.hero-foot{font-size:12.5px;color:#6f938a;letter-spacing:.12em}
+@media (max-width:899px){ .hero-grid{grid-template-columns:1fr} .hero h1{font-size:26px} }
