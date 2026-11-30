@@ -149,7 +149,8 @@ def init():
         CREATE TABLE IF NOT EXISTS agent_skills(
           agent TEXT, skill TEXT, enabled INTEGER DEFAULT 1, PRIMARY KEY(agent, skill));
         CREATE TABLE IF NOT EXISTS hosts(
-          name TEXT PRIMARY KEY, token TEXT, created REAL DEFAULT 0, last_seen REAL DEFAULT 0);
+          name TEXT PRIMARY KEY, token TEXT, created REAL DEFAULT 0, last_seen REAL DEFAULT 0,
+          label TEXT);
         CREATE TABLE IF NOT EXISTS daemon_ops(
           id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT, op TEXT, path TEXT,
           done INTEGER DEFAULT 0, ts REAL);
@@ -196,7 +197,7 @@ def init():
             except Exception:
                 pass
         for col in ("token TEXT", "created REAL DEFAULT 0", "itoken TEXT", "iexp REAL",
-                    "skjson TEXT"):
+                    "skjson TEXT", "label TEXT"):
             try:
                 c.execute("ALTER TABLE hosts ADD COLUMN %s" % col)
             except Exception:
@@ -420,7 +421,10 @@ def install_token_check(handler):
 
 
 def bootstrap():
-    ags = rows("""SELECT id,name,host,monogram,status,seen,always_on,managed_by,cwd,model,pinned,workdir,
+    ags = rows("""SELECT agents.id,agents.name,agents.host,agents.monogram,agents.status,agents.seen,
+                         agents.always_on,agents.managed_by,agents.cwd,agents.model,agents.pinned,
+                         agents.workdir,
+                         (SELECT COALESCE(NULLIF(label,''), name) FROM hosts WHERE hosts.name=agents.host) AS host_label,
                          (SELECT COUNT(*) FROM agents x WHERE x.managed_by=agents.id AND x.deleted=0) AS team
                   FROM agents WHERE deleted=0
                   ORDER BY CASE WHEN pinned>0 THEN 0 ELSE 1 END, pinned DESC, sort, id""")
@@ -439,6 +443,7 @@ def bootstrap():
             "pinned": a.get("pinned") or 0,
             "managed_by": a.get("managed_by"),
             "cwd": a.get("cwd"), "workdir": a.get("workdir") or "",
+            "host_label": a.get("host_label") or a.get("host"),
             "model": a.get("model") or "",
             "team": a.get("team") or 0,
         })
@@ -861,7 +866,8 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/hosts":
                 if not self._authed():
                     return
-                hs = rows("SELECT name, last_seen, created, (token IS NOT NULL) AS has_token FROM hosts ORDER BY name")
+                hs = rows("SELECT name, label, last_seen, created, "
+                          "(token IS NOT NULL) AS has_token FROM hosts ORDER BY name")
                 for h in hs:
                     h["online"] = bool(h["last_seen"] and now() - h["last_seen"] < 90)
                     h["agents"] = one("SELECT COUNT(*) n FROM agents WHERE host=? AND deleted=0",
@@ -1409,6 +1415,19 @@ class Handler(BaseHTTPRequestHandler):
                     raise Api(409, "这台主机上还有 %d 个 agent" % n)
                 run("DELETE FROM hosts WHERE name=?", (name,))
                 return self._json({"ok": True})
+            if p == "/api/host/rename":
+                d = self._body()
+                name = (d.get("name") or "").strip()
+                label = (d.get("label") or "").strip()
+                if not one("SELECT name FROM hosts WHERE name=?", (name,)):
+                    raise Api(404, "没有这台主机")
+                if len(label) > 32:
+                    raise Api(400, "显示名最多 32 个字")
+                if "\n" in label or "\r" in label:
+                    raise Api(400, "显示名不能换行")
+                run("UPDATE hosts SET label=? WHERE name=?", (label or None, name))
+                bump()
+                return self._json({"ok": True, "name": name, "label": label})
             if p == "/api/host/install_token":
                 d = self._body()
                 name = (d.get("name") or "").strip()
@@ -1458,7 +1477,8 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/hosts":
                 if not self._authed():
                     return
-                hs = rows("SELECT name, last_seen, created, (token IS NOT NULL) AS has_token FROM hosts ORDER BY name")
+                hs = rows("SELECT name, label, last_seen, created, "
+                          "(token IS NOT NULL) AS has_token FROM hosts ORDER BY name")
                 for h in hs:
                     h["online"] = bool(h["last_seen"] and now() - h["last_seen"] < 90)
                     h["agents"] = one("SELECT COUNT(*) n FROM agents WHERE host=? AND deleted=0",

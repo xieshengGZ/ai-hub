@@ -206,7 +206,7 @@ function renderList(){
   };
   const pinned = AGENTS.filter(a => a.pinned).sort((x, y) => y.pinned - x.pinned);
   const hosts = {};
-  AGENTS.filter(a => !a.pinned).forEach(a => { (hosts[a.host] = hosts[a.host] || []).push(a); });
+  AGENTS.filter(a => !a.pinned).forEach(a => { const hk = a.host_label || a.host; (hosts[hk] = hosts[hk] || []).push(a); });
   let html = '';
   if(pinned.length) html += '<div class="grouphd">置顶</div>' + pinned.map(row).join('');
   Object.keys(hosts).forEach(h => {
@@ -1258,8 +1258,9 @@ async function loadHosts(){
   const hs = d.hosts || [];
   $('hostCount').textContent = hs.filter(h => h.online).length + '/' + hs.length;
   $('hostList').innerHTML = hs.length ? hs.map(h =>
-    `<div class="item"><span class="nm">${esc(h.name)}</span>
+    `<div class="item"><span class="nm">${esc(h.label || h.name)}${h.label ? `<br><span style="font-size:12px;color:#8B949A">${esc(h.name)}</span>` : ''}</span>
       <span class="r" style="color:${h.online ? '#0F5B63' : '#9AA39D'}">${h.online ? '在线' : '离线'} · ${h.agents} 个 agent</span>
+      <span class="r" style="color:#0F5B63;margin-left:12px" onclick="renameHost('${escAttr(h.name)}','${escAttr(h.label || '')}')">改名</span>
       <span class="r" style="color:#0F5B63;margin-left:12px" onclick="showInstall('${escAttr(h.name)}')">安装命令</span>
       <span class="r" style="color:#B07C33;margin-left:10px" onclick="rotateHost('${escAttr(h.name)}')">换 token</span>
       <span class="r" style="color:#A33A2B;margin-left:10px" onclick="deleteHost('${escAttr(h.name)}')">删除</span>
@@ -1304,6 +1305,16 @@ async function showInstall(name){
     document.body.appendChild(box);
     box.addEventListener('click', e => { if(e.target === box) box.remove(); });
   }catch(e){ toast('生成安装命令失败：' + e.message); }
+}
+
+async function renameHost(name, cur){
+  const v = prompt(`主机「${name}」在界面里叫什么？\n\n留空 = 用回原名；真实名字不变，只改显示。`, cur || '');
+  if(v === null) return;
+  try{
+    await api('api/host/rename', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name, label: v.trim()})});
+    toast('已更新显示名'); loadHosts(); refreshList();
+  }catch(e){ alert(e.message); }
 }
 
 async function rotateHost(name){
