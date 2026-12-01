@@ -1699,7 +1699,7 @@ async function loadFileCache(){
   if(!CUR){ FILES = []; return; }
   try{
     const d = await api('api/files?agent=' + encodeURIComponent(CUR.id));
-    FILES = (d.files || []).slice(0, 30);
+    FILES = (d.files || []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 30);
   }catch(e){ FILES = []; }
 }
 function closeAt(){ AT = []; AT_IDX = 0; const m = $('atMenu'); if(m){ m.classList.remove('on'); m.innerHTML = ''; } }
@@ -1725,9 +1725,17 @@ function atQuery(){
   const m = /(?:^|\s)@([^\s@]*)$/.exec(t);
   return m ? m[1] : null;
 }
+let AT_FETCHING = false;
 function atCheck(){
   const q = atQuery();
   if(q === null){ closeAt(); return; }   // 没打 @ 就不显示；打了 @ 即使没有文件也显示拍照/相册/文件
+  // 每次重新打开 @ 都刷一遍：别的设备删掉的文件不该还挂在列表里
+  const menu = $('atMenu');
+  if(menu && !menu.classList.contains('on') && !AT_FETCHING){
+    AT_FETCHING = true;
+    loadFileCache().then(() => { AT_FETCHING = false; if(atQuery() !== null) atCheck(); },
+                        () => { AT_FETCHING = false; });
+  }
   const ql = q.toLowerCase();
   AT = FILES.filter(f => (f.name || '').toLowerCase().includes(ql)).slice(0, 8);
   if(AT_IDX >= AT.length) AT_IDX = 0;
@@ -1778,20 +1786,38 @@ async function uploadPicked(inp){
   const files = [...(inp.files || [])];
   inp.value = '';
   setTimeout(() => { try{ inp.disabled = true; }catch(e){} }, 0);
-  await uploadFiles(files);
+  await uploadFiles(files, true);      // 从 @ 菜单选的，传完把名字写回输入框
 }
-async function uploadFiles(files){
+
+/* 相机/相册常给 image.jpg、123456.jpg 这种名字，换成能认出来的 */
+function uploadName(f){
+  const raw = (f.name || '').trim();
+  const ext = (/[.]([a-z0-9]{2,5})$/i.exec(raw) || [0, ''])[1]
+    || ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/heic':'heic',
+         'image/gif':'gif','image/bmp':'bmp'}[f.type] || '');
+  const base = raw.replace(/[.][a-z0-9]{2,5}$/i, '');
+  const generic = !raw || /^(image|img|blob|file|upload|capture|screenshot|photo)[-_ ]?\d*$/i.test(base)
+    || /^\d{6,}$/.test(base);
+  if(((f.type || '').startsWith('image/') || /^image\//i.test(f.type || '')) && generic){
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return '图片-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-'
+      + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + (ext ? '.' + ext : '');
+  }
+  return raw || ('文件-' + Date.now() + (ext ? '.' + ext : ''));
+}
+async function uploadFiles(files, fromAt){
   if(!files || !files.length || !CUR) return;
-  let ok = 0, bad = [];
+  let ok = 0, bad = [], upNames = [];
   for(let i = 0; i < files.length; i++){
     const f = files[i];
     if(f.size > 100*1024*1024){ bad.push(f.name + '（超过 100 MB）'); continue; }
     const state = $('uploadState');
     if(state) state.textContent = `正在上传 ${i+1}/${files.length}：${f.name}`;
     try{
+      const upName = uploadName(f);
       const r = await fetch(`api/upload?agent=${encodeURIComponent(CUR.id)}`, {
         method:'POST', credentials:'same-origin',
-        headers:{'X-Filename': encodeURIComponent(f.name)},
+        headers:{'X-Filename': encodeURIComponent(upName)},
         body: f
       });
       let d = {};
@@ -1803,6 +1829,7 @@ async function uploadFiles(files){
         continue;
       }
       ok++;
+      upNames.push((d && d.name) || upName);
     }catch(e){ bad.push(f.name + '（' + e.message + '）'); }
   }
   const state = $('uploadState');
@@ -1810,6 +1837,26 @@ async function uploadFiles(files){
   if(ok) toast(files.length > 1 ? `已上传 ${ok} 个，进暂存区` : '已上传：' + files[0].name);
   if(bad.length) alert('这些没传上去：\n' + bad.join('\n'));
   loadStaged();
+  if(ok) loadFileCache();                       // 新文件立刻能 @，删除的也照实消失
+  if(fromAt && upNames.length) insertFileRefs(upNames);
+}
+
+/* 传完把 @图片名 写回输入框；原来那个 @ 查询词就地替换 */
+function insertFileRefs(names){
+  const el = $('inp');
+  if(!el) return;
+  const t = inpText();
+  const m = /(^|[\s])@[^\s@]*$/.exec(t);
+  let head = m ? t.slice(0, m.index + m[1].length) : t;
+  if(head && !/[\s]$/.test(head)) head += ' ';
+  const add = names.map(n => '@' + n + ' ').join('');
+  el.textContent = head + add;
+  el.classList.remove('is-empty');
+  paintSendBtn();
+  inpGrow();
+  try{ const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
+       const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }catch(e){}
+  inpCaretIntoView();
 }
 async function loadStaged(){
   if(!CUR){ paintAttachBar([]); return; }
@@ -1849,7 +1896,8 @@ async function deleteFile(id){
   try{
     await api('api/file/delete', {method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({id})});
-    toast('已删除'); loadStaged();
+    FILES = FILES.filter(x => x.id !== id);      // 已删除的别再出现在 @ 列表
+    toast('已删除'); loadStaged(); loadFileCache();
   }catch(e){ toast('删除失败：' + e.message); }
 }
 
