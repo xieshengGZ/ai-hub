@@ -549,3 +549,29 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 html.kb .composer{padding-bottom:6px}
 html.kb .inpgrab{height:6px;margin-bottom:0}
 @media (min-width:900px){ html.kb .composer{padding-bottom:10px} }
+
+/* 手机上不再需要上下拖动条：内容多了自己长 */
+@media (max-width:899px){ .inpgrab{display:none} }
+
+/* 输入框右端的全屏按钮（只在手机显示） */
+.field .exp{display:none}
+@media (max-width:899px){
+  .field .exp{display:flex;flex:none;width:30px;height:30px;align-items:center;justify-content:center;
+    border:0;border-radius:8px;background:transparent;color:var(--faint);cursor:pointer}
+  .field .exp:active{background:color-mix(in srgb, var(--ink) 10%, transparent)}
+}
+
+/* 全屏输入 */
+.fsedit{display:none;position:fixed;inset:0;z-index:120;background:var(--bg);flex-direction:column}
+.fsedit.on{display:flex}
+.fsnav{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--line2)}
+.fsnav b{font-size:14px;color:var(--sub);font-weight:500}
+.fsnav button{border:0;background:transparent;font:inherit;font-size:15px;cursor:pointer;padding:4px 2px}
+.fscancel{color:var(--sub)}
+.fsdone{color:var(--teal);font-weight:600}
+#fsText{flex:1;min-height:0;width:100%;border:0;outline:0;resize:none;background:transparent;color:var(--ink);
+  font:inherit;font-size:16.5px;line-height:1.7;padding:14px 16px}
+.fsbar{flex:none;display:flex;justify-content:flex-end;padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.fssend{border:0;border-radius:10px;background:var(--teal);color:#fff;font:inherit;font-size:14px;
+  padding:9px 20px;cursor:pointer}

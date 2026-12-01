@@ -1394,6 +1394,38 @@ function pendDrop(cid){
   pendSave(); pendRender();
 }
 
+/* ---------- 全屏输入 ---------- */
+function openFullEdit(){
+  const box = $('fsEdit'), ta = $('fsText');
+  if(!box || !ta) return;
+  ta.value = inpText();
+  box.classList.add('on');
+  setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 60);
+}
+function closeFullEdit(save){
+  const box = $('fsEdit'), ta = $('fsText');
+  if(!box) return;
+  box.classList.remove('on');
+  if(save && ta){
+    const el = $('inp');
+    el.textContent = ta.value;
+    el.classList.toggle('is-empty', !ta.value.trim());
+    inpGrow();
+    paintSendBtn();
+  }
+}
+function sendFromFull(){
+  const ta = $('fsText');
+  const text = ((ta && ta.value) || '').trim();
+  if(!text) return;
+  closeFullEdit(false);
+  const el = $('inp');
+  el.textContent = text;
+  el.classList.remove('is-empty');
+  inpGrow();
+  send();
+}
+
 async function send(){
   const text = normalizeSkill(inpText().trim());
   if(!text || !CUR) return;
