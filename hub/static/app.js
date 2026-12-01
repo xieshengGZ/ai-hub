@@ -399,6 +399,18 @@ async function boot(){
   }catch(e){ if(e.message !== '401') console.error(e); }
 }
 
+function paintSideFoot(){
+  const el = $('sideFoot');
+  if(!el) return;
+  const total = AGENTS.length;
+  const live = AGENTS.filter(a => a.state === 'on' || a.state === 'busy').length;
+  const busy = AGENTS.filter(a => a.state === 'busy').length;
+  el.innerHTML = '<span class="dot"></span>'
+    + '<span><b>' + total + '</b> 个会话</span>'
+    + '<span><b>' + live + '</b> 在线</span>'
+    + (busy ? '<span><b>' + busy + '</b> 运行中</span>' : '');
+}
+
 function renderList(){
   const row = (a) => {
     const state = a.state === 'busy' ? 'busy' : (a.state === 'on' ? 'on' : '');
@@ -423,6 +435,7 @@ function renderList(){
     html += `<div class="grouphd">${esc(h)}</div>` + hosts[h].map(row).join('');
   });
   $('agentList').innerHTML = html || '<div class="hint">还没有 agent，先在中枢里创建。</div>';
+  paintSideFoot();
 }
 
 async function refreshList(){
@@ -1139,18 +1152,10 @@ function inpCaretIntoView(){
 function inpGrow(){
   const el = $('inp');
   if(!el) return;
-  const chat = $('chat');
-  const atBottom = chat ? (chat.scrollHeight - chat.scrollTop - chat.clientHeight < 32) : false;
-  const keep = chat ? chat.scrollTop : 0;
-  const before = el.offsetHeight;
-  el.style.height = 'auto';
-  const cap = Math.max(180, Math.min(360, Math.round(window.innerHeight * 0.45)));
-  // 拖过高度就把它当「下限」：默认这么高，内容多了继续长
-  const want = Math.max(INP_H || 0, Math.min(el.scrollHeight, cap));
-  if(Math.abs(want - before) > 1) el.style.height = want + 'px';   // 高度没变就不动布局
-  if(chat){
-    chat.scrollTop = atBottom ? chat.scrollHeight : keep;
-  }
+  // 高度交给 CSS：height:auto + max-height，内容多了浏览器自己长，不再每键改内联高度
+  el.style.height = '';
+  if(INP_H) el.style.minHeight = INP_H + 'px';
+  else el.style.minHeight = '';
 }
 
 function inpClear(){
@@ -2315,8 +2320,7 @@ setTimeout(checkWebVer, 1500);
     const maxH = Math.max(240, Math.min(720, window.innerHeight * 0.6));
     const h = Math.max(36, Math.min(maxH, h0 - (e.clientY - y0)));
     INP_H = h;
-    $('inp').style.height = h + 'px';
-    $('inp').style.overflowY = 'auto';
+    $('inp').style.minHeight = h + 'px';
     inpCaretIntoView();
   });
   const stop = () => {
@@ -2328,7 +2332,7 @@ setTimeout(checkWebVer, 1500);
   g.addEventListener('pointercancel', stop);
   g.addEventListener('dblclick', () => {
     INP_H = 0; localStorage.removeItem('inph');
-    const el = $('inp'); el.style.height = 'auto'; el.style.overflowY = '';
+    const el = $('inp'); el.style.minHeight = '';
     inpGrow();
   });
 })();
