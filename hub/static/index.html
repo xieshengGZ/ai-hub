@@ -10,7 +10,7 @@
 <link rel="shortcut icon" href="icon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="app.css?v=71">
+<link rel="stylesheet" href="app.css?v=72">
 <script>
 (function(){
   try{
@@ -135,10 +135,9 @@
     <div class="fsnav">
       <button class="fscancel" onclick="closeFullEdit(false)">取消</button>
       <b>编辑</b>
-      <button class="fsdone" onclick="closeFullEdit(true)">完成</button>
+      <button class="fsdone" onclick="sendFromFull()">发送</button>
     </div>
     <textarea id="fsText" spellcheck="false" placeholder="说点什么…"></textarea>
-    <div class="fsbar"><button class="fssend" onclick="sendFromFull()">发送</button></div>
   </div>
 
   <div class="mask" id="mask" onclick="closeSheet()"></div>
