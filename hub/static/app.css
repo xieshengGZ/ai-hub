@@ -553,13 +553,7 @@ html.kb .inpgrab{height:6px;margin-bottom:0}
 /* 手机上不再需要上下拖动条：内容多了自己长 */
 @media (max-width:899px){ .inpgrab{display:none} }
 
-/* 输入框右端的全屏按钮（只在手机显示） */
-.field .exp{display:none}
-@media (max-width:899px){
-  .field .exp{display:flex;flex:none;width:30px;height:30px;align-items:center;justify-content:center;
-    border:0;border-radius:8px;background:transparent;color:var(--faint);cursor:pointer}
-  .field .exp:active{background:color-mix(in srgb, var(--ink) 10%, transparent)}
-}
+
 
 /* 全屏输入 */
 .fsedit{display:none;position:fixed;inset:0;z-index:120;background:var(--bg);flex-direction:column}
@@ -575,3 +569,14 @@ html.kb .inpgrab{height:6px;margin-bottom:0}
 .fsbar{flex:none;display:flex;justify-content:flex-end;padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 .fssend{border:0;border-radius:10px;background:var(--teal);color:#fff;font:inherit;font-size:14px;
   padding:9px 20px;cursor:pointer}
+
+/* 全屏输入按钮：三行以上才出现，浮在发送按钮上方，45° 角括号 */
+.composer .bar{position:relative}
+.exp{display:none;position:absolute;right:4px;bottom:calc(100% + 2px);
+  width:30px;height:30px;align-items:center;justify-content:center;
+  border:0;border-radius:8px;background:var(--paper);color:var(--sub);
+  box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer}
+.exp.on{display:flex}
+[data-theme="dark"] .exp{background:#1A212B;color:#93A0B1}
+.exp:active{transform:scale(.94)}
+@media (min-width:900px){ .exp{display:none!important} }

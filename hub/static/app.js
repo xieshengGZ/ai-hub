@@ -1265,9 +1265,18 @@ function inpCaretIntoView(){
   else if(rect.top < box.top + pad) el.scrollTop -= (box.top - rect.top) + pad;
 }
 
+function paintExp(){
+  const el = $('inp'), btn = $('btnExp');
+  if(!el || !btn) return;
+  const lh = parseFloat(getComputedStyle(el).lineHeight) || 23;
+  const lines = Math.round(el.scrollHeight / lh);
+  btn.classList.toggle('on', lines >= 3);
+}
+
 function inpGrow(){
   const el = $('inp');
   if(!el) return;
+  setTimeout(paintExp, 0);
   // 高度交给 CSS：height:auto + max-height，内容多了浏览器自己长，不再每键改内联高度
   el.style.height = '';
   if(INP_H) el.style.minHeight = INP_H + 'px';
