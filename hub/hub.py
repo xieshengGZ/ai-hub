@@ -4,7 +4,7 @@
 职责：会话与消息存储、Agent 名册、任务派发排队、文件收发、给 Daemon 的长轮询接口。
 不负责：模型调用（在 Daemon 侧）、渲染（在浏览器）。
 """
-import base64, hashlib, hmac, json, mimetypes, os, re, sqlite3, sys, threading, time, uuid
+import base64, hashlib, hmac, json, mimetypes, os, re, shlex, sqlite3, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -423,7 +423,8 @@ def install_token_check(handler):
     if auth.lower().startswith("bearer "):
         tok = auth[7:].strip()
     if not tok:
-        tok = (parse_qs(urlparse(handler.path).query).get("it", [""])[0] or "").strip()
+        q_ = parse_qs(urlparse(handler.path).query)
+        tok = ((q_.get("it") or q_.get("t") or [""])[0] or "").strip()
     if not tok:
         return None
     h = one("SELECT tok, name, expires, used FROM install_tokens WHERE tok=?", (tok,))
@@ -1437,7 +1438,7 @@ class Handler(BaseHTTPRequestHandler):
                     f.write(raw)
                 return self._json({"ok": True, "node": node, "day": day,
                                    "bytes": len(raw), "daily": (obj.get("daily") or [{}])[0].get("requests")})
-            if not self._authed():
+            if p != "/api/host/claim" and not self._authed():
                 return
             if p == "/api/send":
                 d = self._body()
@@ -1964,19 +1965,25 @@ Write-Host "    config: $Dir\config.json    logs: $LogDir"
 set -e
 HUB="%(hub)s"
 IT="%(it)s"
+HN=%(hq)s
 DIR="$HOME/aihub/daemon"
 echo "==> 检查环境"
 command -v python3 >/dev/null || { echo "缺 python3"; exit 1; }
-command -v kimi >/dev/null || echo "!! 没找到 kimi 命令，Daemon 装好了也跑不了模型，请先安装并登录 kimi"
+command -v kimi >/dev/null || echo "!! 没找到 kimi 命令，Daemon 装好后可在中枢主机列表点「装 kimi」"
 mkdir -p "$DIR" "$HOME/aihub/logs"
 echo "==> 换取本机凭据"
-CLAIM=$(curl -fsS -X POST "$HUB/api/host/claim" -H "Authorization: Bearer $IT" \
-  -H "Content-Type: application/json" -d "{\"name\":\"$HOST_NAME\"}") || {
-  echo "!! 安装令牌无效或已过期，回中枢重新生成一条命令"; exit 1; }
-read -r HOST_NAME TOKEN <<EOF2
-$(printf '%%s' "$CLAIM" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["name"]+"\t"+d["token"])')
-EOF2
-[ -n "$TOKEN" ] || { echo "!! 没拿到 token: $CLAIM"; exit 1; }
+CLAIM=$(curl -sS -X POST "$HUB/api/host/claim" -H "Authorization: Bearer $IT" \
+  -H "Content-Type: application/json" -d "{\"name\":\"$HN\"}") || {
+  echo "!! 连不上中枢：$HUB"; exit 1; }
+CRED=$(printf '%%s' "$CLAIM" | python3 -c 'import sys,json
+try:
+    d = json.load(sys.stdin); print(d["name"] + "\t" + d["token"])
+except Exception:
+    sys.exit(1)' 2>/dev/null) || {
+  echo "!! 换取凭据失败：$CLAIM"; exit 1; }
+HOST_NAME=${CRED%%$'\t'*}
+TOKEN=${CRED#*$'\t'}
+[ -n "$TOKEN" ] || { echo "!! 没拿到 token：$CLAIM"; exit 1; }
 echo "==> 写入 daemon"
 echo '%(payload)s' | base64 -d > "$DIR/daemon.py"
 cat > "$DIR/config.json" <<JSON
@@ -2004,7 +2011,8 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now aihub-daemon
 sleep 2
 systemctl is-active aihub-daemon && echo "==> 已上线：$HOST_NAME" || echo "!! 启动失败，看 journalctl -u aihub-daemon"
-""" % {"hub": CONF.get("public_url", "https://nykj.store/hub"), "it": it_token, "payload": payload}
+""" % {"hub": CONF.get("public_url", "https://nykj.store/hub"), "it": it_token,
+                "payload": payload, "hq": shlex.quote(host)}
         body = sh.encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/x-shellscript; charset=utf-8")
