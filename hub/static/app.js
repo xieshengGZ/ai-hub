@@ -850,18 +850,25 @@ window.addEventListener('popstate', () => {
   }, {passive:true});
 })();
 
-/* 手势返回：聊天页从左边缘右滑；图片灯箱 / 文件预览打开时，任意位置左右滑都能退出 */
+/* 手势返回：聊天页任意位置左右滑都能退出（避开 iOS 左缘的系统手势）；图片灯箱 / 文件预览打开时同样左右滑退出 */
 (function(){
   let sx = 0, sy = 0, tracking = false, decided = false, overlay = false;
-  const EDGE = 46;
   const overlayOpen = () => !!(document.getElementById('pv') || document.getElementById('lb'));
   document.addEventListener('touchstart', (e) => {
     if(!e.touches || e.touches.length !== 1) return;
     overlay = overlayOpen();
     if(!overlay && SCREEN !== 's-chat') return;
     const t = e.touches[0];
+    const tgt = e.target;
+    // 输入框、代码块、可横向滚动的表格里不抢手势
+    if(!overlay && tgt && tgt.closest
+       && tgt.closest('input,textarea,pre,code,.md table,.attachbar,[contenteditable="true"]')){
+      tracking = false; return;
+    }
     sx = t.clientX; sy = t.clientY;
-    tracking = overlay ? true : (sx <= EDGE);
+    // 不再要求从屏幕左缘起手：iOS 的左缘会被系统「返回」手势抢走，
+    // 系统手势会把 PWA 整个退出去重新加载，看起来就是“每次都在加载”。
+    tracking = true;
     decided = false;
   }, {passive:true});
   document.addEventListener('touchmove', (e) => {
@@ -889,7 +896,12 @@ window.addEventListener('popstate', () => {
       }
       return;
     }
-    if(dx > 72 && Math.abs(dx) > Math.abs(dy) * 1.6) back();
+    // 左右任一方向、水平为主就退出会话，且不经过 history.back()，
+    // 免得 iOS 把整个页面退出去重载。
+    if(Math.abs(dx) > 72 && Math.abs(dx) > Math.abs(dy) * 1.5){
+      clearTimers(); closeSlash(); closeAt();
+      if(CUR) leaveChat();
+    }
   }, {passive:true});
 })();
 
