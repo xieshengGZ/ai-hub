@@ -1969,7 +1969,6 @@ async function loadHosts(){
           ? `<span style="color:#0F5B63" onclick="installKimi('${escAttr(h.name)}')">kimi ${esc(String(h.kimi_ver).replace(/^kimi\s*/i,''))}</span>`
           : `<span style="color:#B07C33" onclick="installKimi('${escAttr(h.name)}')">装 kimi</span>`}
       <span style="color:#0F5B63" onclick="renameHost('${escAttr(h.name)}','${escAttr(h.label || '')}')">改名</span>
-      <span style="color:#0F5B63" onclick="showInstall('${escAttr(h.name)}')">安装命令</span>
       <span style="color:#B07C33" onclick="rotateHost('${escAttr(h.name)}')">换 token</span>
       <span style="color:#A33A2B" onclick="deleteHost('${escAttr(h.name)}')">删除</span></div>
     </div>`).join('') : '<div class="hint">还没有主机。</div>';
