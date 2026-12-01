@@ -572,7 +572,7 @@ html.kb .inpgrab{height:6px;margin-bottom:0}
 
 /* 全屏输入按钮：三行以上才出现，浮在发送按钮上方，45° 角括号 */
 .composer .bar{position:relative}
-.exp{display:none;position:absolute;right:4px;bottom:calc(100% + 2px);
+.exp{display:none;position:absolute;right:2px;top:2px;
   width:30px;height:30px;align-items:center;justify-content:center;
   border:0;border-radius:8px;background:var(--paper);color:var(--sub);
   box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer}

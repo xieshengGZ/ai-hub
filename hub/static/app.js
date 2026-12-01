@@ -1290,6 +1290,7 @@ function inpClear(){
   el.style.height = '';
   el.classList.add('is-empty');
   paintSendBtn();
+  paintExp();
 }
 
 function normalizeSkill(text){
