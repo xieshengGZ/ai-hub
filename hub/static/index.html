@@ -10,7 +10,7 @@
 <link rel="shortcut icon" href="icon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="app.css?v=57">
+<link rel="stylesheet" href="app.css?v=58">
 <script>
 (function(){
   try{
@@ -30,6 +30,8 @@
 <g id="i-stop"><rect x="7" y="7" width="10" height="10" rx="1.6" fill="currentColor"/></g>
 <g id="i-collapse"><path d="M14 6l-6 6 6 6M20 4v16" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
 <g id="i-expand"><path d="M10 6l6 6-6 6M4 4v16" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g id="i-copy"><rect x="8.5" y="8.5" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M15.5 5.5H6.5a1 1 0 0 0-1 1v9" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></g>
+<g id="i-check"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
 <g id="i-mic"><rect x="9.2" y="3.5" width="5.6" height="10.5" rx="2.8" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
 <g id="i-send"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
 <g id="i-camera"><rect x="3.5" y="7" width="17" height="12" rx="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M8.5 7l1.2-2h4.6L15.5 7" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></g>
@@ -185,6 +187,7 @@
     <div class="grab"></div>
     <div class="sh"><b>更多</b><button class="x" onclick="closeSheet()"><svg width="20" height="20"><use href="#i-close"/></svg></button></div>
     <button class="item" onclick="cycleTheme()"><span class="nm">主题</span><span class="r" id="themeLabel">跟随系统</span></button>
+    <button class="item" onclick="cycleFont()"><span class="nm">字号</span><span class="r" id="fsLabel">标准</span></button>
     <button class="item" onclick="openSheet('s')"><span class="nm">搜索消息与文件</span></button>
     <button class="item" onclick="openSheet('sec')"><span class="nm">安全 / 两步验证</span><span class="r" id="secLabel"></span></button>
     <button class="item" onclick="openSheet('models')"><span class="nm">模型配置</span><span class="r" id="modelCount"></span></button>
@@ -278,6 +281,6 @@
 
 
 </div>
-<script src="app.js?v=135"></script>
+<script src="app.js?v=136"></script>
 </body>
 </html>

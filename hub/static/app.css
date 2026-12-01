@@ -45,7 +45,7 @@ svg{display:block}
 .grouphd::after{content:"";flex:1;height:1px;background:var(--line2)}
 /* 对话 */
 .chat{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overflow-anchor:none;padding:14px 14px 10px;display:block;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.msg{max-width:84%;margin-top:14px;font-size:15.5px;line-height:1.62;word-break:break-word}
+.msg{max-width:84%;margin-top:14px;font-size:var(--fs-chat,15.5px);line-height:1.62;word-break:break-word}
 .chat > :first-child{margin-top:0}
 .msg.me{margin-left:auto;width:fit-content;max-width:84%;background:#E8EBE4;border-radius:16px 16px 5px 16px;padding:10px 13px;white-space:pre-wrap}
 .msg.ai{align-self:flex-start}
@@ -518,3 +518,13 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
   /* 宽屏不再有两侧留白：铺满，内容靠内部最大宽度居中 */
   .phone{max-width:none}
 }
+
+/* ---------- 回复下方的复制 ---------- */
+.msg .meta{display:flex;align-items:center;gap:8px}
+.msg .meta .mtxt{color:var(--faint)}
+.msg .mcopy{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+  border:0;border-radius:6px;background:transparent;color:var(--faint);cursor:pointer;opacity:0;transition:opacity .12s}
+.msg:hover .mcopy,.msg .mcopy:focus-visible{opacity:1}
+.msg .mcopy:hover{background:color-mix(in srgb, var(--ink) 8%, transparent);color:var(--ink2)}
+.msg .mcopy.ok{opacity:1;color:var(--teal)}
+@media (hover:none){ .msg .mcopy{opacity:.55} }

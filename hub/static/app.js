@@ -5,6 +5,49 @@ let CHAT_GEN = 0;   // 切换会话即递增；迟到的响应据此丢弃，避
 
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function copyMsg(btn){
+  const el = btn.closest('.msg');
+  const txtEl = el && el.querySelector('.txt');
+  const text = txtEl ? txtEl.innerText : '';
+  if(!text) return;
+  const done = () => {
+    btn.classList.add('ok');
+    btn.innerHTML = '<svg width="14" height="14"><use href="#i-check"/></svg>';
+    setTimeout(() => {
+      btn.classList.remove('ok');
+      btn.innerHTML = '<svg width="14" height="14"><use href="#i-copy"/></svg>';
+    }, 1200);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  }else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done){
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); done();
+  }catch(e){ toast('复制失败'); }
+}
+
+/* ---------- 字号 ---------- */
+function fsPref(){ return localStorage.getItem('fs') || 'm'; }
+function applyFont(){
+  const map = { s: '14px', m: '15.5px', l: '17.5px', xl: '19.5px' };
+  const p = fsPref();
+  document.documentElement.style.setProperty('--fs-chat', map[p] || map.m);
+  const el = document.getElementById('fsLabel');
+  if(el) el.textContent = ({s:'小', m:'标准', l:'大', xl:'特大'})[p] || '标准';
+}
+function cycleFont(){
+  const order = ['s', 'm', 'l', 'xl'];
+  const next = order[(order.indexOf(fsPref()) + 1) % order.length];
+  localStorage.setItem('fs', next);
+  applyFont();
+  toast('字号：' + ({s:'小', m:'标准', l:'大', xl:'特大'})[next]);
+}
+
 /* ---------- 本地缓存：刷新后先拿本地数据渲染，再去服务器对齐 ---------- */
 const CACHE_SCHEMA = 'v1';
 let _idb = null;
@@ -954,10 +997,19 @@ function draw(m){
     let holder = el.querySelector('.atts');
     if(atts){ if(!holder){ holder = document.createElement('div'); el.appendChild(holder); } holder.outerHTML = atts; }
     else if(holder) holder.remove();
-    const meta = el.querySelector('.meta');
+    let meta = el.querySelector('.meta');
     const stamp = `${hhmm(m.ts)}${m.status === 'error' ? ' · 失败' : m.status === 'canceled' ? ' · 已中止' : ''}`;
-    if(!meta){ const t = document.createElement('div'); t.className = 'meta'; t.textContent = stamp; el.appendChild(t); }
-    else meta.textContent = stamp;
+    if(!meta){
+      meta = document.createElement('div');
+      meta.className = 'meta';
+      el.appendChild(meta);
+    }
+    if(meta.dataset.stamp !== stamp || !meta.querySelector('.mcopy')){
+      meta.dataset.stamp = stamp;
+      meta.innerHTML = '<span class="mtxt">' + esc(stamp) + '</span>' +
+        '<button class="mcopy" type="button" title="复制回复" onclick="copyMsg(this)">' +
+        '<svg width="14" height="14"><use href="#i-copy"/></svg></button>';
+    }
   }
   renderBrief();
   if(window.STICK) box.scrollTop = box.scrollHeight;
@@ -2337,7 +2389,7 @@ setTimeout(checkWebVer, 1500);
   });
 })();
 
-applyTheme(); applySidebar(); paintMode(); bindInput(); railInit(); pendSweep(); boot(); startEvents(); loginPrefetch();
+applyTheme(); applyFont(); applySidebar(); paintMode(); bindInput(); railInit(); pendSweep(); boot(); startEvents(); loginPrefetch();
 setTimeout(() => checkUpdate(false), 5000);
 document.addEventListener('input', e => {
   if(e.target && e.target.id === 'qInput'){
