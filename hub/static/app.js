@@ -1412,7 +1412,7 @@ function closeSlash(){ SLASH = []; SLASH_IDX = 0; const m = $('slashMenu'); if(m
 function slashPaint(){
   const m = $('slashMenu');
   if(!m || !SLASH.length){ closeSlash(); return; }
-  m.innerHTML = '<div class="hd">技能 · ↑↓ 选择，回车使用，Esc 取消</div>' +
+  m.innerHTML = '' +
     SLASH.map((s, i) => `<div class="it${i === SLASH_IDX ? ' cur' : ''}" onclick="useSkill(${i})">` +
       `<b>/skill:${esc(s.id)}</b><span>${esc(s.summary || s.name || '')}</span></div>`).join('');
   m.classList.add('on');
@@ -1500,12 +1500,12 @@ function atPaint(){
   const m = $('atMenu');
   if(!m) return;
   const acts = '<div class="atacts">'
-    + '<button type="button" onclick="pick(\'camera\')"><svg width="20" height="20"><use href="#i-camera"/></svg><b>拍照</b></button>'
-    + '<button type="button" onclick="pick(\'image\')"><svg width="20" height="20"><use href="#i-image"/></svg><b>相册</b></button>'
-    + '<button type="button" onclick="pick(\'file\')"><svg width="20" height="20"><use href="#i-file"/></svg><b>文件</b></button>'
+    + '<button type="button" onclick="pick(\'camera\')"><svg width="16" height="16"><use href="#i-camera"/></svg><b>拍照</b></button>'
+    + '<button type="button" onclick="pick(\'image\')"><svg width="16" height="16"><use href="#i-image"/></svg><b>相册</b></button>'
+    + '<button type="button" onclick="pick(\'file\')"><svg width="16" height="16"><use href="#i-file"/></svg><b>文件</b></button>'
     + '</div>';
   const list = AT.length
-    ? '<div class="hd">最近的文件 · ↑↓ 选择，回车插入</div>'
+    ? '<div class="hd">最近的文件</div>'
       + AT.map((f, i) => '<div class="it' + (i === AT_IDX ? ' cur' : '') + '" onclick="useFile(' + i + ')">'
         + '<b>@' + esc(f.name) + '</b><span>' + (f.dir === 'out' ? '产出' : (f.msg ? '已发过' : '待发'))
         + ' · ' + (f.size/1024).toFixed(0) + ' KB</span></div>').join('')

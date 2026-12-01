@@ -1,6 +1,6 @@
 /* AI 中枢 · service worker：只缓存壳，不缓存数据 */
-const CACHE = 'aihub-v104';
-const SHELL = ['./', 'index.html', 'app.css?v=55', 'app.js?v=133', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const CACHE = 'aihub-v105';
+const SHELL = ['./', 'index.html', 'app.css?v=56', 'app.js?v=134', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
