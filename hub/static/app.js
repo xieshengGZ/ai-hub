@@ -2338,8 +2338,10 @@ function fitApp(){
   const kb = (window.innerHeight || 0) - vv.height;   /* 键盘弹起时两者差得很多 */
   if(kb > 120){
     document.documentElement.style.setProperty('--app-h', vv.height + 'px');
+    document.documentElement.classList.add('kb');
   }else{
     document.documentElement.style.removeProperty('--app-h');
+    document.documentElement.classList.remove('kb');
   }
   // iOS 聚焦输入框时会把「视觉视口」整体上推（页面本身没滚），表现为聊天内容被顶走。
   // 页面固定后把它掰回原位。

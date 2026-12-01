@@ -63,7 +63,7 @@ svg{display:block}
 .spin{width:12px;height:12px;border:2px solid var(--teal-soft);border-top-color:var(--teal);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 /* 输入条 */
-.composer{flex:none;position:relative;z-index:3;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.composer{flex:none;position:relative;z-index:3;padding:6px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .bar{display:flex;align-items:flex-end;gap:8px}
 .field{flex:1;display:flex;align-items:center;gap:6px;background:var(--paper);border:1px solid #D8DED6;border-radius:22px;padding:4px;min-height:44px}
 .field .plus{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink2);flex:none}
@@ -544,3 +544,8 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 .msg.me .qmark.paused:hover{background:color-mix(in srgb, var(--ink) 8%, transparent)}
 .thinkrow .pick.on{background:var(--teal-soft);color:var(--teal);border-color:var(--teal)}
 [data-theme="dark"] .thinkrow .pick.on{background:#2A2318;color:#D9A05B;border-color:#D9A05B}
+
+/* 键盘弹起时：贴着键盘，别再留安全区那么大的空 */
+html.kb .composer{padding-bottom:6px}
+html.kb .inpgrab{height:6px;margin-bottom:0}
+@media (min-width:900px){ html.kb .composer{padding-bottom:10px} }
