@@ -117,7 +117,8 @@ def init():
           id TEXT PRIMARY KEY, name TEXT, host TEXT, monogram TEXT, cwd TEXT,
           model TEXT, prompt TEXT, sort INTEGER DEFAULT 9, always_on INTEGER DEFAULT 0,
           managed_by TEXT, deleted INTEGER DEFAULT 0, pinned REAL DEFAULT 0,
-          workdir TEXT DEFAULT '', cwd_eff TEXT, status TEXT DEFAULT 'off', seen REAL DEFAULT 0);
+          workdir TEXT DEFAULT '', cwd_eff TEXT, think TEXT DEFAULT '',
+          status TEXT DEFAULT 'off', seen REAL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS messages(
           id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT, role TEXT, text TEXT,
           ts REAL, status TEXT DEFAULT 'done', job TEXT, mode TEXT DEFAULT 'full');
@@ -164,7 +165,7 @@ def init():
         CREATE INDEX IF NOT EXISTS ix_job_status ON jobs(status);
         """)
         for col in ("managed_by TEXT", "deleted INTEGER DEFAULT 0", "pinned REAL DEFAULT 0",
-                    "workdir TEXT DEFAULT ''", "cwd_eff TEXT"):
+                    "workdir TEXT DEFAULT ''", "cwd_eff TEXT", "think TEXT DEFAULT ''"):
             try:
                 c.execute("ALTER TABLE agents ADD COLUMN %s" % col)
             except Exception:
@@ -430,7 +431,7 @@ def install_token_check(handler):
 def bootstrap():
     ags = rows("""SELECT agents.id,agents.name,agents.host,agents.monogram,agents.status,agents.seen,
                          agents.always_on,agents.managed_by,agents.cwd,agents.model,agents.pinned,
-                         agents.workdir, agents.cwd_eff,
+                         agents.workdir, agents.cwd_eff, agents.think,
                          (SELECT COALESCE(NULLIF(label,''), name) FROM hosts WHERE hosts.name=agents.host) AS host_label,
                          (SELECT COUNT(*) FROM agents x WHERE x.managed_by=agents.id AND x.deleted=0) AS team
                   FROM agents WHERE deleted=0
@@ -452,6 +453,7 @@ def bootstrap():
             "cwd": a.get("cwd"), "cwd_eff": a.get("cwd_eff") or "",
             "workdir": a.get("workdir") or "",
             "host_label": a.get("host_label") or a.get("host"),
+            "think": a.get("think") or "",
             "model": a.get("model") or "",
             "team": a.get("team") or 0,
         })
@@ -607,6 +609,7 @@ def daemon_poll(wait_s, host=""):
                         "agent": {"id": ag["id"], "name": ag["name"], "cwd": ag["cwd"],
                                   "prompt": ag["prompt"], "model": ag["model"],
                                   "model_cfg": model_cfg_for(ag["model"]),
+                                  "think": ag["think"] or "",
                                   "env": {r_["k"]: r_["v"] for r_ in rows(
                                       "SELECT k, v FROM agent_env WHERE agent=?", (ag["id"],))}},
                         "files": [{"id": f["id"], "name": f["name"],
@@ -1625,6 +1628,19 @@ class Handler(BaseHTTPRequestHandler):
                 run("UPDATE agents SET name=?, monogram=? WHERE id=?", (name, name[0], aid))
                 bump()
                 return self._json({"ok": True, "name": name, "monogram": name[0]})
+            if p == "/api/agent/think":
+                d = self._body()
+                aid = d.get("agent", "")
+                th = (d.get("think") or "").strip()
+                if th not in ("", "off", "low", "medium", "high"):
+                    raise Api(400, "思考模式只能是 off/low/medium/high 或留空")
+                if not one("SELECT id FROM agents WHERE id=? AND deleted=0", (aid,)):
+                    raise Api(404, "没有这个 agent")
+                run("UPDATE agents SET think=? WHERE id=?", (th, aid))
+                run("INSERT INTO daemon_ops(agent, op, path, ts, host) VALUES(?,?,?,?,?)",
+                    (aid, "restart", "", now(), (one("SELECT host FROM agents WHERE id=?", (aid,)) or {}).get("host") or ""))
+                bump()
+                return self._json({"ok": True, "think": th})
             if p == "/api/agent/env":
                 d = self._body()
                 aid = d.get("agent", "")

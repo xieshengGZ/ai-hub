@@ -542,3 +542,5 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 .msg.me .qmark.canceled:hover{background:transparent}
 .msg.me.paused .qmark{opacity:.95;color:var(--amber)}
 .msg.me .qmark.paused:hover{background:color-mix(in srgb, var(--ink) 8%, transparent)}
+.thinkrow .pick.on{background:var(--teal-soft);color:var(--teal);border-color:var(--teal)}
+[data-theme="dark"] .thinkrow .pick.on{background:#2A2318;color:#D9A05B;border-color:#D9A05B}

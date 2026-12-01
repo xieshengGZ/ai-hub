@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112729   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112730   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -449,6 +449,7 @@ class Acp:
         try:
             cfg_sig += ":" + hashlib.sha1(json.dumps(self.agent.get("env") or {},
                                                      sort_keys=True).encode()).hexdigest()[:8]
+            cfg_sig += ":" + (self.agent.get("think") or "")
         except Exception:
             pass
         sys.stderr.write("[acp] ensure %s p=%r sid=%r\n" % (self.agent["id"], bool(self.p), self.sid)); sys.stderr.flush()
@@ -476,6 +477,9 @@ class Acp:
         home, margs = home0, margs0
         env = dict(os.environ)
         env.update({"AIHUB_HUB": HUB, "AIHUB_TOKEN": TOKEN, "AIHUB_AGENT": self.agent.get("id", "")})
+        think = (self.agent.get("think") or "").strip()
+        if think:
+            env["KIMI_MODEL_THINKING_EFFORT"] = think
         extra = self.agent.get("env") or {}
         if isinstance(extra, dict):
             for k_, v_ in extra.items():

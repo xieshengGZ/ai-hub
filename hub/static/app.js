@@ -1507,11 +1507,29 @@ function openModelPick(){
     `<div class="item" onclick="pickModel('${escAttr(id)}')"><span class="nm">${esc(name)}<br>` +
     `<span style="font-size:12px;color:#8B949A">${esc(sub || '')}</span></span>` +
     (CUR.model === id ? '<span class="r" style="color:#0F5B63">当前</span>' : '') + '</div>';
-  box.innerHTML = MODELS.length
+  const THINK = [['', '跟随默认'], ['off', '关'], ['low', '低'], ['medium', '中'], ['high', '高']];
+  const thinkRow = '<div class="hint" style="padding:12px 16px 4px">思考模式</div>' +
+    '<div class="thinkrow" style="display:flex;gap:6px;padding:0 16px 12px;flex-wrap:wrap">' +
+    THINK.map(([v, lab]) =>
+      `<button class="pick${(CUR.think || '') === v ? ' on' : ''}" style="padding:7px 12px" ` +
+      `onclick="setThink('${v}')">${lab}</button>`).join('') + '</div>';
+  box.innerHTML = (MODELS.length
     ? MODELS.map(m => row(m.id, m.name, m.model_id + ' · ' + m.base_url)).join('')
-    : '<div class="hint">还没有模型配置，先到「模型配置」里加一条。</div>';
+    : '<div class="hint">还没有模型配置，先到「模型配置」里加一条。</div>') + thinkRow;
   openSheet('mpick');
 }
+async function setThink(v){
+  if(!CUR) return;
+  try{
+    await api('api/agent/think', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({agent: CUR.id, think: v})});
+    CUR.think = v;
+    const a = AGENTS.find(x => x.id === CUR.id); if(a) a.think = v;
+    toast(v ? ('思考模式：' + ({off:'关', low:'低', medium:'中', high:'高'})[v]) : '思考模式：跟随默认');
+    openModelPick();
+  }catch(e){ alert(e.message); }
+}
+
 async function pickModel(id){
   if(!CUR) return;
   try{
