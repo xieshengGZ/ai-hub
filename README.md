@@ -1,5 +1,7 @@
 # 企业 AI 中枢 · AI Hub
 
+当前版本 **v1.0.0**（2026-12-01）：daemon 构建号 `2026112728`，前端 `v142`。
+
 [![ci](https://github.com/xieshengGZ/ai-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/xieshengGZ/ai-hub/actions/workflows/ci.yml)
 
 把散落在多台机器上的 AI agent（默认基于 Kimi CLI 的 ACP 协议）收拢成一个 Web 工作台：
