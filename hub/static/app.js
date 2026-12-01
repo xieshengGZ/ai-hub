@@ -5,25 +5,56 @@ let CHAT_GEN = 0;   // 切换会话即递增；迟到的响应据此丢弃，避
 
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-/* 排队标记的本地开关：纯前端，用来决定这条要不要继续排队 */
-let QPAUSE = {};
-try{ QPAUSE = JSON.parse(localStorage.getItem('qpause') || '{}') || {}; }catch(e){ QPAUSE = {}; }
-function qpPaused(job){ return !!(job && QPAUSE[job]); }
-function qpSave(){ try{ localStorage.setItem('qpause', JSON.stringify(QPAUSE)); }catch(e){} }
-function qpToggle(job){
-  if(!job) return;
-  if(QPAUSE[job]) delete QPAUSE[job]; else QPAUSE[job] = 1;
-  qpSave();
-  const el = document.querySelector(`.msg.me[data-job="${job}"]`);
-  if(el){
-    const q = el.querySelector('.qmark');
-    if(q){
-      q.textContent = QPAUSE[job] ? '⏸' : '⏱';
-      q.classList.toggle('paused', !!QPAUSE[job]);
-      q.title = QPAUSE[job] ? '已暂停排队，点击恢复' : '排队中，点击暂停';
-    }
-    el.classList.toggle('paused', !!QPAUSE[job]);
-  }
+/* ---------- 本地发件箱：任务在跑时，消息只留在前端 ---------- */
+let OUTBOX = {};
+try{ OUTBOX = JSON.parse(localStorage.getItem('outbox') || '{}') || {}; }catch(e){ OUTBOX = {}; }
+function obSave(){ try{ localStorage.setItem('outbox', JSON.stringify(OUTBOX)); }catch(e){} }
+function obList(a){ return OUTBOX[a] || []; }
+function obAdd(a, text){
+  const it = {cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, paused: false, ts: Date.now()};
+  (OUTBOX[a] = OUTBOX[a] || []).push(it);
+  obSave(); obRender();
+  return it;
+}
+function obDel(a, cid){
+  OUTBOX[a] = obList(a).filter(x => x.cid !== cid);
+  if(!OUTBOX[a].length) delete OUTBOX[a];
+  obSave(); obRender();
+}
+function obToggle(cid){
+  if(!CUR) return;
+  const it = obList(CUR.id).find(x => x.cid === cid);
+  if(!it) return;
+  it.paused = !it.paused;
+  obSave(); obRender();
+}
+function obRender(){
+  const box = $('chat');
+  if(!box) return;
+  box.querySelectorAll('.msg.out').forEach(el => el.remove());
+  if(!CUR) return;
+  obList(CUR.id).forEach(it => {
+    const el = document.createElement('div');
+    el.className = 'msg me out' + (it.paused ? ' paused' : '');
+    el.dataset.out = it.cid;
+    el.innerHTML = mdInline(it.text) +
+      `<span class="qmark${it.paused ? ' paused' : ''}" ` +
+      `title="${it.paused ? '已暂停，点击恢复发送' : '等待上一条跑完，点击暂停'}" ` +
+      `onclick="obToggle('${it.cid}')" ` +
+      `oncontextmenu="event.preventDefault();obDel('${CUR.id}','${it.cid}')">${it.paused ? '⏸' : '⏱'}</span>`;
+    box.appendChild(el);
+  });
+  if(obList(CUR.id).length && window.STICK) box.scrollTop = box.scrollHeight;
+}
+/* 上一条跑完 -> 自动把发件箱里没暂停的第一条发出去 */
+async function obPump(){
+  if(!CUR) return;
+  const busy = JOB && (JOB.status === 'running' || JOB.status === 'queued');
+  if(busy) return;
+  const it = obList(CUR.id).find(x => !x.paused);
+  if(!it) return;
+  obDel(CUR.id, it.cid);
+  await sendText(it.text);
 }
 
 function copyMsg(btn){
@@ -642,6 +673,7 @@ async function openAgent(id){
   }
   if(gen !== CHAT_GEN) return;
   pendRender();
+  obRender();
   loadSkillCache(); loadFileCache();
   try{ history.pushState({chat: id}, '', '#' + id); }catch(e){}
 }
@@ -686,6 +718,7 @@ async function pull(reset, keepAnchor){
     persistChat(aid);
     renderLoadMore();
     pendRender();
+    obRender();
     railRebuild();
     if(keepTop){
       const el = box.querySelector(`[data-id="${keepTop}"]`);
@@ -704,6 +737,7 @@ async function pull(reset, keepAnchor){
     (d.messages || []).forEach(m => { LAST_ID = Math.max(LAST_ID, m.id); if(!FIRST_ID) FIRST_ID = m.id; draw(m); cachePut(cc2, m); });
     persistChat(aid);
     pendRender();
+    obRender();
     railRebuild();
   }
   JOB = d.job;
@@ -714,6 +748,7 @@ async function pull(reset, keepAnchor){
   $('chatSub').textContent = st + (d.agent.always_on ? ' · 常驻' : '') + ' · ' + mn;
   renderJobLine();
   paintCurModel();
+  if(CUR && CUR.id === aid) obPump();
 }
 
 let TIMERS = [];
@@ -1000,20 +1035,8 @@ function draw(m){
       el.className = 'msg me'; el.dataset.id = m.id;
       box.appendChild(el);
     }
-    const queued = m.job_status === 'queued';
     const canceled = m.job_status === 'canceled';
-    const paused = queued && qpPaused(m.job);
-    el.dataset.job = m.job || '';
-    el.classList.toggle('q', queued);
-    el.classList.toggle('paused', paused);
-    let mark = '';
-    if(queued){
-      mark = `<span class="qmark${paused ? ' paused' : ''}" ` +
-        `title="${paused ? '已暂停排队，点击恢复' : '排队中，点击暂停'}" ` +
-        `onclick="qpToggle('${escAttr(m.job)}')">${paused ? '⏸' : '⏱'}</span>`;
-    }else if(canceled){
-      mark = '<span class="qmark canceled" title="已中止">⏸</span>';
-    }
+    const mark = canceled ? '<span class="qmark canceled" title="已中止">⏸</span>' : '';
     el.innerHTML = mdInline(m.text) + mark + attHtml(m.files);
   }else{
     let el = box.querySelector(`[data-id="${m.id}"]`);
@@ -1375,6 +1398,8 @@ async function send(){
   const text = normalizeSkill(inpText().trim());
   if(!text || !CUR) return;
   inpClear();
+  const busy = JOB && (JOB.status === 'running' || JOB.status === 'queued');
+  if(busy){ obAdd(CUR.id, text); return; }   // 任务在跑：只留在本地，不打扰中枢
   await sendText(text);
 }
 
