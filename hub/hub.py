@@ -515,12 +515,11 @@ def session_send(agent, text, mode="full"):
     ag = one("SELECT id FROM agents WHERE id=? AND deleted=0", (agent,))
     if not ag:
         raise Api(410, "这个会话已删除或不存在，回会话列表重新打开再发")
-    if one("SELECT id FROM jobs WHERE agent=? AND status IN('queued','running')", (agent,)):
-        raise Api(409, "这个 agent 正在忙，等它跑完再发")
+    # 不再拦截：任务在跑时也允许继续发，排进队列按顺序执行
     uid = run("INSERT INTO messages(agent,role,text,ts,status,mode) VALUES(?,?,?,?,?,?)",
               (agent, "me", text, now(), "done", mode))
     aid = run("INSERT INTO messages(agent,role,text,ts,status,mode) VALUES(?,?,?,?,?,?)",
-              (agent, "agent", "", now(), "running", mode))
+              (agent, "agent", "", now(), "queued", mode))
     jid = uuid.uuid4().hex[:12]
     ag_wd = one("SELECT workdir FROM agents WHERE id=?", (agent,))
     wd = (ag_wd["workdir"] if ag_wd and ag_wd["workdir"] else "")
@@ -543,13 +542,15 @@ def sweep_stale():
 
 
 def job_cancel(agent):
-    j = one("SELECT id FROM jobs WHERE agent=? AND status IN('queued','running')", (agent,))
-    if not j:
+    """取消这个会话的当前任务和所有排队任务。"""
+    js = list(rows("SELECT id, agent_msg FROM jobs WHERE agent=? AND status IN('queued','running')", (agent,)))
+    if not js:
         return {"ok": False}
-    run("UPDATE jobs SET status='canceled', ended=? WHERE id=?", (now(), j["id"]))
-    run("UPDATE messages SET status='canceled' WHERE id=(SELECT agent_msg FROM jobs WHERE id=?)", (j["id"],))
+    for j in js:
+        run("UPDATE jobs SET status='canceled', ended=? WHERE id=?", (now(), j["id"]))
+        run("UPDATE messages SET status='canceled' WHERE id=?", (j["agent_msg"],))
     bump()
-    return {"ok": True}
+    return {"ok": True, "canceled": len(js)}
 
 
 def daemon_poll(wait_s, host=""):
@@ -559,7 +560,10 @@ def daemon_poll(wait_s, host=""):
             j = one("""SELECT j.* FROM jobs j JOIN agents a ON a.id=j.agent
                        WHERE j.status='queued' AND (j.claimed IS NULL OR j.claimed < ?)
                          AND a.host=? AND a.deleted=0
-                       ORDER BY j.rowid LIMIT 1""", (now() - 30, host))
+                         AND NOT EXISTS (
+                           SELECT 1 FROM jobs b WHERE b.agent=j.agent AND b.id<>j.id AND (
+                             b.status='running' OR (b.status='queued' AND b.claimed >= ?)))
+                       ORDER BY j.rowid LIMIT 1""", (now() - 30, host, now() - 60))
             if j:
                 ag = one("SELECT * FROM agents WHERE id=?", (j["agent"],))
                 run("UPDATE jobs SET claimed=? WHERE id=?", (now(), j["id"]))
@@ -610,6 +614,8 @@ def daemon_event(d, host=""):
             return {"cancel": True}
         run("UPDATE jobs SET status='running', started=?, daemon=? WHERE id=? AND status IN('queued','running')",
             (now(), host, jid))
+        run("UPDATE messages SET status='running' WHERE id=?", (j["agent_msg"],))
+        bump()
         return {"cancel": False}
     if d.get("kind") == "chunk":
         txt = d.get("text") or ""

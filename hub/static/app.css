@@ -529,3 +529,7 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 .msg .mcopy:hover{background:color-mix(in srgb, var(--ink) 8%, transparent);color:var(--ink2)}
 .msg .mcopy.ok{opacity:1;color:var(--teal)}
 @media (hover:none){ .msg .mcopy{opacity:.55} }
+
+/* 排队中的回复 */
+.qwait{display:inline-flex;align-items:center;gap:8px;color:var(--sub);font-size:13px}
+.qwait .spin{width:11px;height:11px;border-width:2px}

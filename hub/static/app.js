@@ -990,7 +990,9 @@ function draw(m){
     }
     const txt = el.querySelector('.txt');
     const running = m.status === 'running';
+    const queued = m.status === 'queued';
     el.classList.toggle('streaming', running);
+    el.classList.toggle('queued', queued);
     if(MODE === 'result' && running){ txt.textContent = ''; }
     else { txt.innerHTML = md(m.text || ''); }
     const atts = attHtml(m.files);
@@ -1003,6 +1005,10 @@ function draw(m){
       meta = document.createElement('div');
       meta.className = 'meta';
       el.appendChild(meta);
+    }
+    if(queued && !(m.text || '').trim()){
+      txt.innerHTML = '<span class="qwait"><span class="spin"></span>排队中，前面还有任务</span>';
+      return;
     }
     if(meta.dataset.stamp !== stamp || !meta.querySelector('.mcopy')){
       meta.dataset.stamp = stamp;
