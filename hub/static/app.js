@@ -1068,11 +1068,15 @@ function draw(m){
       txt.innerHTML = '';
       return;
     }
-    if(meta.dataset.stamp !== stamp || !meta.querySelector('.mcopy')){
-      meta.dataset.stamp = stamp;
-      meta.innerHTML = '<span class="mtxt">' + esc(stamp) + '</span>' +
-        '<button class="mcopy" type="button" title="复制回复" onclick="copyMsg(this)">' +
-        '<svg width="14" height="14"><use href="#i-copy"/></svg></button>';
+    // 只有回复真正结束（done）才给复制按钮；流式输出中途不给
+    const canCopy = m.status === 'done' && !!(m.text || '').trim();
+    const metaKey = stamp + '|' + (canCopy ? 'c' : '');
+    if(meta.dataset.stamp !== metaKey){
+      meta.dataset.stamp = metaKey;
+      meta.innerHTML = '<span class="mtxt">' + esc(stamp) + '</span>' + (canCopy
+        ? '<button class="mcopy" type="button" title="复制回复" onclick="copyMsg(this)">' +
+          '<svg width="14" height="14"><use href="#i-copy"/></svg></button>'
+        : '');
     }
   }
   renderBrief();
