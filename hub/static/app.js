@@ -744,8 +744,10 @@ async function pull(reset, keepAnchor){
   renderBrief();
   const st = d.agent.state === 'busy' ? '正在执行任务'
            : (d.agent.state === 'on' ? '在线' : '未运行（按需）');
-  const mn = modelName(CUR && CUR.model);
-  $('chatSub').textContent = st + (d.agent.always_on ? ' · 常驻' : '') + ' · ' + mn;
+  const mn = modelShort(CUR && CUR.model);
+  const th = thinkLabel((CUR && CUR.think) || '');
+  $('chatSub').textContent = st + (d.agent.always_on ? ' · 常驻' : '') +
+    ' · ' + mn + (th ? ' · ' + th : '');
   renderJobLine();
   paintCurModel();
   if(CUR && CUR.id === aid) obPump();
@@ -1481,6 +1483,13 @@ function modelName(id){
   const m = MODELS.find(x => x.id === id);
   return m ? (m.name || m.model_id) : id;
 }
+function modelShort(id){
+  const n = modelName(id);
+  return String(n).replace(/\s*[（(][^）)]*[）)]\s*$/, '').trim() || n;
+}
+function thinkLabel(v){
+  return ({ off: '思考 关', low: '思考 低', medium: '思考 中', high: '思考 高' })[v] || '';
+}
 async function loadModels(){
   try{ const d = await api('api/models'); MODELS = d.models || []; }
   catch(e){ MODELS = []; }
@@ -1544,7 +1553,7 @@ function fillModelSelects(){
 function paintCurModel(){
   const el = $('curModelLabel');
   if(!el) return;
-  el.textContent = CUR ? modelName(CUR.model) : '—';
+  el.textContent = CUR ? (modelShort(CUR.model) + (thinkLabel(CUR.think || '') ? ' · ' + thinkLabel(CUR.think || '') : '')) : '—';
 }
 function openModelPick(){
   if(!CUR) return;
