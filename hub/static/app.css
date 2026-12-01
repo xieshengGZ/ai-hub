@@ -18,7 +18,8 @@ body{background:#DFE3DE;color:var(--ink);font-size:16px;line-height:1.55;
 .vhide{position:fixed!important;left:0;top:0;width:1px;height:1px;opacity:0;z-index:-1;}
 svg{display:block}
 /* 顶栏 */
-.nav{flex:none;height:54px;display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav{flex:none;height:calc(54px + env(safe-area-inset-top, 0px));display:flex;align-items:center;gap:4px;
+  padding:env(safe-area-inset-top, 0px) 8px 0;background:var(--bg);border-bottom:1px solid var(--line)}
 .nav .ic{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:var(--ink2)}
 .nav .ic:active{background:#E9EDE7}
 .nav .ttl{flex:1;min-width:0;padding:0 4px}
