@@ -4,7 +4,7 @@
   --amber:#B07C33; --red:#A33A2B;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;width:100%;top:0;left:0}
 body{background:#DFE3DE;color:var(--ink);font-size:16px;line-height:1.55;
   font-family:-apple-system,"Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;
   -webkit-font-smoothing:antialiased;display:flex;justify-content:center;align-items:flex-start}

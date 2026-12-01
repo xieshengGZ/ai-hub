@@ -2301,7 +2301,10 @@ function bindInput(){
   });
   ta.addEventListener('compositionstart', () => { COMPOSING = true; });
   ta.addEventListener('compositionend', () => { COMPOSING = false; slashCheck(); inpCaretIntoView(); });
-  ta.addEventListener('focus', () => setTimeout(inpCaretIntoView, 50));
+  ta.addEventListener('focus', () => {
+    setTimeout(inpCaretIntoView, 50);
+    setTimeout(() => { fitApp(); if(SCREEN === 's-chat' && window.STICK) scrollChat(true); }, 320);
+  });
   ta.addEventListener('keydown', (e) => {
     if(AT.length){
       if(e.key === 'ArrowDown'){ e.preventDefault(); AT_IDX = (AT_IDX + 1) % AT.length; atPaint(); return; }
@@ -2338,6 +2341,10 @@ function fitApp(){
   }else{
     document.documentElement.style.removeProperty('--app-h');
   }
+  // iOS 聚焦输入框时会把「视觉视口」整体上推（页面本身没滚），表现为聊天内容被顶走。
+  // 页面固定后把它掰回原位。
+  if(window.scrollY !== 0) window.scrollTo(0, 0);
+  if(vv.offsetTop) vv.scrollTop = 0;
 }
 window.STICK = true;
 function nearBottom(){
@@ -2367,7 +2374,10 @@ if (window.visualViewport){
     fitApp();
     if(SCREEN === 's-chat' && window.STICK) scrollChat(true);
   });
-  window.visualViewport.addEventListener('scroll', fitApp);
+  window.visualViewport.addEventListener('scroll', () => {
+    fitApp();
+    if(SCREEN === 's-chat' && window.STICK) scrollChat(true);
+  });
 }
 window.addEventListener('resize', fitApp);
 fitApp();
