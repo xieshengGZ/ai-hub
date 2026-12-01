@@ -1963,6 +1963,7 @@ async function loadHosts(){
   $('hostList').innerHTML = hs.length ? hs.map(h =>
     `<div class="item"><span class="nm">${esc(h.label || h.name)}</span>
       <span class="r" style="color:${h.online ? '#0F5B63' : '#9AA39D'}">${h.online ? '在线' : '离线'} · ${h.agents} 个 agent</span>
+      <span class="r" style="color:${h.kimi_ver ? '#0F5B63' : '#B07C33'};margin-left:12px" onclick="installKimi('${escAttr(h.name)}')">${h.kimi_ver ? 'kimi ' + esc(String(h.kimi_ver).replace(/^kimi\s*/i,'')) : '装 kimi'}</span>
       <span class="r" style="color:#0F5B63;margin-left:12px" onclick="renameHost('${escAttr(h.name)}','${escAttr(h.label || '')}')">改名</span>
       <span class="r" style="color:#0F5B63;margin-left:12px" onclick="showInstall('${escAttr(h.name)}')">安装命令</span>
       <span class="r" style="color:#B07C33;margin-left:10px" onclick="rotateHost('${escAttr(h.name)}')">换 token</span>
@@ -2014,6 +2015,17 @@ async function showInstall(name){
     document.body.appendChild(box);
     box.addEventListener('click', e => { if(e.target === box) box.remove(); });
   }catch(e){ toast('生成安装命令失败：' + e.message); }
+}
+
+async function installKimi(name){
+  if(!confirm('在这台机器上安装 / 更新 Kimi Code CLI？\n\n用的是官方脚本 code.kimi.com/kimi-code/install.sh，需要机器能出网。')) return;
+  try{
+    await api('api/host/install_kimi', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name})});
+    toast('已下发，装完会自动回报版本');
+    setTimeout(loadHosts, 15000);
+    setTimeout(loadHosts, 60000);
+  }catch(e){ alert(e.message); }
 }
 
 async function renameHost(name, cur){

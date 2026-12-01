@@ -154,7 +154,7 @@ def init():
           agent TEXT, k TEXT, v TEXT, PRIMARY KEY(agent, k));
         CREATE TABLE IF NOT EXISTS hosts(
           name TEXT PRIMARY KEY, token TEXT, created REAL DEFAULT 0, last_seen REAL DEFAULT 0,
-          label TEXT);
+          label TEXT, kimi_ver TEXT, kimi_path TEXT);
         CREATE TABLE IF NOT EXISTS daemon_ops(
           id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT, op TEXT, path TEXT,
           done INTEGER DEFAULT 0, ts REAL);
@@ -205,7 +205,7 @@ def init():
             except Exception:
                 pass
         for col in ("token TEXT", "created REAL DEFAULT 0", "itoken TEXT", "iexp REAL",
-                    "skjson TEXT", "label TEXT"):
+                    "skjson TEXT", "label TEXT", "kimi_ver TEXT", "kimi_path TEXT"):
             try:
                 c.execute("ALTER TABLE hosts ADD COLUMN %s" % col)
             except Exception:
@@ -905,7 +905,7 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/hosts":
                 if not self._authed():
                     return
-                hs = rows("SELECT name, label, last_seen, created, "
+                hs = rows("SELECT name, label, last_seen, created, kimi_ver, kimi_path, "
                           "(token IS NOT NULL) AS has_token FROM hosts ORDER BY name")
                 for h in hs:
                     h["online"] = bool(h["last_seen"] and now() - h["last_seen"] < 90)
@@ -1307,6 +1307,15 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute("UPDATE jobs SET status='queued', started=NULL WHERE status='running'")
                     c.commit()
                 return self._json({"ok": True})
+            if p == "/api/daemon/kimi":
+                if not daemon_ok(self):
+                    return self._json({"error": "forbidden"}, 403)
+                d = self._body()
+                host_ = host_by_token(self) or ""
+                run("UPDATE hosts SET kimi_ver=?, kimi_path=? WHERE name=?",
+                    ((d.get("version") or "")[:60], (d.get("path") or "")[:200], host_))
+                bump()
+                return self._json({"ok": True})
             if p == "/api/daemon/hb":
                 return self._json(daemon_hb(self._body()))
             if p == "/api/daemon/model_report":
@@ -1460,6 +1469,15 @@ class Handler(BaseHTTPRequestHandler):
                     raise Api(409, "这台主机上还有 %d 个 agent" % n)
                 run("DELETE FROM hosts WHERE name=?", (name,))
                 return self._json({"ok": True})
+            if p == "/api/host/install_kimi":
+                d = self._body()
+                name = (d.get("name") or "").strip()
+                if not one("SELECT name FROM hosts WHERE name=?", (name,)):
+                    raise Api(404, "没有这台主机")
+                run("INSERT INTO daemon_ops(agent, op, path, ts, host) VALUES('','install_kimi','',?,?)",
+                    (now(), name))
+                bump()
+                return self._json({"ok": True})
             if p == "/api/host/rename":
                 d = self._body()
                 name = (d.get("name") or "").strip()
@@ -1522,7 +1540,7 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/hosts":
                 if not self._authed():
                     return
-                hs = rows("SELECT name, label, last_seen, created, "
+                hs = rows("SELECT name, label, last_seen, created, kimi_ver, kimi_path, "
                           "(token IS NOT NULL) AS has_token FROM hosts ORDER BY name")
                 for h in hs:
                     h["online"] = bool(h["last_seen"] and now() - h["last_seen"] < 90)

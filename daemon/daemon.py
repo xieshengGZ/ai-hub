@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112730   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112731   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -152,7 +152,12 @@ def resolve_cwd(agent):
 
 def kimi_argv():
     """Windows 上 kimi 可能是 .cmd/.bat，需要经 cmd /c 才能拉起。"""
-    exe = KIMI_CONF or shutil.which("kimi") or "kimi"
+    exe = KIMI_CONF or shutil.which("kimi")
+    if not exe:
+        cand = os.path.expanduser("~/.kimi-code/bin/kimi")
+        if os.path.exists(cand):
+            exe = cand          # 装完 kimi 后 PATH 里可能还没有它
+    exe = exe or "kimi"
     if os.name == "nt" and exe.lower().endswith((".cmd", ".bat")):
         return ["cmd", "/c", exe]
     return [exe]
@@ -1374,6 +1379,33 @@ def refresh_agents():
                             msg = delete_store_skill(sid)
                         sys.stderr.write("skill op %s %s/%s: %s\n" % (op["op"], aid, sid, msg))
                         sys.stderr.flush()
+                    if op["op"] == "install_kimi":
+                        sys.stderr.write("install_kimi: 开始安装\n"); sys.stderr.flush()
+                        if os.name == "nt":
+                            cmd_ = ["powershell", "-NoProfile", "-Command",
+                                    "iwr -useb https://code.kimi.com/kimi-code/install.ps1 | iex"]
+                        else:
+                            cmd_ = ["bash", "-lc",
+                                    "curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash"]
+                        try:
+                            r_ = run_hidden(cmd_, timeout=600)
+                            tail = ((r_.stdout or "") + (r_.stderr or ""))[-600:]
+                            sys.stderr.write("install_kimi: exit=%s\n%s\n" % (r_.returncode, tail))
+                        except Exception as e:
+                            sys.stderr.write("install_kimi failed: %r\n" % e)
+                        ver, path_ = "", ""
+                        try:
+                            argv_ = kimi_argv()
+                            exe = argv_[-1] if len(argv_) > 1 else argv_[0]
+                            v_ = run_hidden([exe, "--version"], timeout=30)
+                            ver = (v_.stdout or "").strip().splitlines()[-1][:40] if v_.stdout else ""
+                            path_ = exe
+                        except Exception:
+                            pass
+                        try:
+                            http("/api/daemon/kimi", {"version": ver, "path": path_}, timeout=15)
+                        except Exception as e:
+                            sys.stderr.write("kimi report failed: %r\n" % e)
                     if op["op"] in ("purge_dir", "purge_wipe"):
                         aid_ = op["agent"]
                         cwd = op.get("path") or WHERES.get(aid_) or resolve_cwd({"id": aid_})
