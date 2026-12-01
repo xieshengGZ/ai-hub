@@ -980,10 +980,11 @@ function draw(m){
       box.appendChild(el);
     }
     const queued = m.job_status === 'queued';
+    const canceled = m.job_status === 'canceled';
     el.classList.toggle('q', queued);
     const mark = queued
       ? `<span class="qmark" title="点击取消这条" onclick="cancelQueued('${escAttr(m.job)}')">⏱</span>`
-      : '';
+      : (canceled ? '<span class="qmark canceled" title="已中止">⏸</span>' : '');
     el.innerHTML = mdInline(m.text) + mark + attHtml(m.files);
   }else{
     let el = box.querySelector(`[data-id="${m.id}"]`);
@@ -1005,7 +1006,7 @@ function draw(m){
     if(atts){ if(!holder){ holder = document.createElement('div'); el.appendChild(holder); } holder.outerHTML = atts; }
     else if(holder) holder.remove();
     let meta = el.querySelector('.meta');
-    const stamp = `${hhmm(m.ts)}${m.status === 'error' ? ' · 失败' : m.status === 'canceled' ? ' · 已中止' : ''}`;
+    const stamp = `${hhmm(m.ts)}${m.status === 'error' ? ' · 失败' : ''}`;
     if(!meta){
       meta = document.createElement('div');
       meta.className = 'meta';

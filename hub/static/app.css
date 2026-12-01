@@ -538,3 +538,5 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 .msg.me .qmark{display:inline-block;margin-left:7px;font-size:12px;line-height:1;color:var(--faint);
   cursor:pointer;padding:2px 3px;border-radius:5px;opacity:.75;vertical-align:baseline}
 .msg.me .qmark:hover{opacity:1;background:color-mix(in srgb, var(--ink) 8%, transparent)}
+.msg.me .qmark.canceled{opacity:.5;cursor:default}
+.msg.me .qmark.canceled:hover{background:transparent}
