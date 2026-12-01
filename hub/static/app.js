@@ -5,6 +5,27 @@ let CHAT_GEN = 0;   // 切换会话即递增；迟到的响应据此丢弃，避
 
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/* 排队标记的本地开关：纯前端，用来决定这条要不要继续排队 */
+let QPAUSE = {};
+try{ QPAUSE = JSON.parse(localStorage.getItem('qpause') || '{}') || {}; }catch(e){ QPAUSE = {}; }
+function qpPaused(job){ return !!(job && QPAUSE[job]); }
+function qpSave(){ try{ localStorage.setItem('qpause', JSON.stringify(QPAUSE)); }catch(e){} }
+function qpToggle(job){
+  if(!job) return;
+  if(QPAUSE[job]) delete QPAUSE[job]; else QPAUSE[job] = 1;
+  qpSave();
+  const el = document.querySelector(`.msg.me[data-job="${job}"]`);
+  if(el){
+    const q = el.querySelector('.qmark');
+    if(q){
+      q.textContent = QPAUSE[job] ? '⏸' : '⏱';
+      q.classList.toggle('paused', !!QPAUSE[job]);
+      q.title = QPAUSE[job] ? '已暂停排队，点击恢复' : '排队中，点击暂停';
+    }
+    el.classList.toggle('paused', !!QPAUSE[job]);
+  }
+}
+
 function copyMsg(btn){
   const el = btn.closest('.msg');
   const txtEl = el && el.querySelector('.txt');
@@ -981,10 +1002,18 @@ function draw(m){
     }
     const queued = m.job_status === 'queued';
     const canceled = m.job_status === 'canceled';
+    const paused = queued && qpPaused(m.job);
+    el.dataset.job = m.job || '';
     el.classList.toggle('q', queued);
-    const mark = queued
-      ? `<span class="qmark" title="点击取消这条" onclick="cancelQueued('${escAttr(m.job)}')">⏱</span>`
-      : (canceled ? '<span class="qmark canceled" title="已中止">⏸</span>' : '');
+    el.classList.toggle('paused', paused);
+    let mark = '';
+    if(queued){
+      mark = `<span class="qmark${paused ? ' paused' : ''}" ` +
+        `title="${paused ? '已暂停排队，点击恢复' : '排队中，点击暂停'}" ` +
+        `onclick="qpToggle('${escAttr(m.job)}')">${paused ? '⏸' : '⏱'}</span>`;
+    }else if(canceled){
+      mark = '<span class="qmark canceled" title="已中止">⏸</span>';
+    }
     el.innerHTML = mdInline(m.text) + mark + attHtml(m.files);
   }else{
     let el = box.querySelector(`[data-id="${m.id}"]`);

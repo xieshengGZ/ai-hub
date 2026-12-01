@@ -540,3 +540,5 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 .msg.me .qmark:hover{opacity:1;background:color-mix(in srgb, var(--ink) 8%, transparent)}
 .msg.me .qmark.canceled{opacity:.5;cursor:default}
 .msg.me .qmark.canceled:hover{background:transparent}
+.msg.me.paused .qmark{opacity:.95;color:var(--amber)}
+.msg.me .qmark.paused:hover{background:color-mix(in srgb, var(--ink) 8%, transparent)}
