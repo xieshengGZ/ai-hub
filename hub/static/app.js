@@ -1963,7 +1963,11 @@ async function loadHosts(){
   $('hostList').innerHTML = hs.length ? hs.map(h =>
     `<div class="item"><span class="nm">${esc(h.label || h.name)}</span>
       <span class="r" style="color:${h.online ? '#0F5B63' : '#9AA39D'}">${h.online ? '在线' : '离线'} · ${h.agents} 个 agent</span>
-      <span class="r" style="color:${h.kimi_ver ? '#0F5B63' : '#B07C33'};margin-left:12px" onclick="installKimi('${escAttr(h.name)}')">${h.kimi_ver ? 'kimi ' + esc(String(h.kimi_ver).replace(/^kimi\s*/i,'')) : '装 kimi'}</span>
+      ${h.kimi_ver === null || h.kimi_ver === undefined
+        ? `<span class="r" style="color:#9AA39D;margin-left:12px" title="daemon 还没上报过，重启 daemon 即会检测">检测中</span>`
+        : h.kimi_ver
+          ? `<span class="r" style="color:#0F5B63;margin-left:12px" onclick="installKimi('${escAttr(h.name)}')">kimi ${esc(String(h.kimi_ver).replace(/^kimi\s*/i,''))}</span>`
+          : `<span class="r" style="color:#B07C33;margin-left:12px" onclick="installKimi('${escAttr(h.name)}')">装 kimi</span>`}
       <span class="r" style="color:#0F5B63;margin-left:12px" onclick="renameHost('${escAttr(h.name)}','${escAttr(h.label || '')}')">改名</span>
       <span class="r" style="color:#0F5B63;margin-left:12px" onclick="showInstall('${escAttr(h.name)}')">安装命令</span>
       <span class="r" style="color:#B07C33;margin-left:10px" onclick="rotateHost('${escAttr(h.name)}')">换 token</span>

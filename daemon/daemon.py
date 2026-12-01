@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112731   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112732   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -148,6 +148,28 @@ def resolve_cwd(agent):
     if not c:
         c = "~/aihub/agents/%s" % (agent.get("id") or "agent")
     return os.path.abspath(os.path.expanduser(c))
+
+
+def kimi_version():
+    """本机 kimi 的版本号；没装就返回空串。"""
+    try:
+        argv_ = kimi_argv()
+        v_ = run_hidden([argv_[-1] if len(argv_) > 1 else argv_[0], "--version"], timeout=20)
+        return ((v_.stdout or "").strip().splitlines() or [""])[-1][:40]
+    except Exception:
+        return ""
+
+
+def report_kimi():
+    """把本机 kimi 的版本报给中枢，主机列表就不会误显示「未装」。"""
+    try:
+        ver = kimi_version()
+        argv_ = kimi_argv()
+        http("/api/daemon/kimi", {"version": ver, "path": (argv_[-1] if len(argv_) > 1 else argv_[0]) if ver else ""},
+             timeout=15)
+        sys.stderr.write("reported kimi: %r\n" % ver)
+    except Exception as e:
+        sys.stderr.write("report kimi failed: %r\n" % e)
 
 
 def kimi_argv():
@@ -1519,6 +1541,7 @@ def main():
         sys.exit(0)
     migrate_user_skills(force=True)
     print("daemon -> %s" % HUB, flush=True)
+    threading.Thread(target=report_kimi, daemon=True).start()
     try:
         http("/api/daemon/recover", {}, timeout=15)
         print("recovered stale jobs", flush=True)
