@@ -979,7 +979,12 @@ function draw(m){
       el.className = 'msg me'; el.dataset.id = m.id;
       box.appendChild(el);
     }
-    el.innerHTML = mdInline(m.text) + attHtml(m.files);
+    const queued = m.job_status === 'queued';
+    el.classList.toggle('q', queued);
+    const mark = queued
+      ? `<span class="qmark" title="点击取消这条" onclick="cancelQueued('${escAttr(m.job)}')">⏱</span>`
+      : '';
+    el.innerHTML = mark + mdInline(m.text) + attHtml(m.files);
   }else{
     let el = box.querySelector(`[data-id="${m.id}"]`);
     if(!el){
@@ -1007,7 +1012,7 @@ function draw(m){
       el.appendChild(meta);
     }
     if(queued && !(m.text || '').trim()){
-      txt.innerHTML = '<span class="qwait"><span class="spin"></span>排队中，前面还有任务</span>';
+      txt.innerHTML = '';
       return;
     }
     if(meta.dataset.stamp !== stamp || !meta.querySelector('.mcopy')){
@@ -1341,6 +1346,15 @@ async function send(){
   if(!text || !CUR) return;
   inpClear();
   await sendText(text);
+}
+
+async function cancelQueued(job){
+  if(!CUR || !job) return;
+  try{
+    await api('api/cancel', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({agent: CUR.id, job})});
+    await pull(false);
+  }catch(e){ toast('取消失败：' + e.message); }
 }
 
 async function cancelJob(){

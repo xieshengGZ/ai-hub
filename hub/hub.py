@@ -479,6 +479,15 @@ def session_get(agent, after=0, before=0, limit=0):
         if msgs:
             has_more = bool(one("SELECT 1 FROM messages WHERE agent=? AND id<? LIMIT 1",
                                 (agent, msgs[0]["id"])))
+    if msgs:
+        jids = [m["job"] for m in msgs if m.get("job")]
+        jmap = {}
+        if jids:
+            ph = ",".join("?" * len(jids))
+            for jr in rows("SELECT id, status FROM jobs WHERE id IN (%s)" % ph, jids):
+                jmap[jr["id"]] = jr["status"]
+        for m in msgs:
+            m["job_status"] = jmap.get(m.get("job") or "", "")
     for m in msgs:
         m["agent"] = agent        # 让前端能自证"这条消息属于哪个会话"
     if msgs:
@@ -521,6 +530,7 @@ def session_send(agent, text, mode="full"):
     aid = run("INSERT INTO messages(agent,role,text,ts,status,mode) VALUES(?,?,?,?,?,?)",
               (agent, "agent", "", now(), "queued", mode))
     jid = uuid.uuid4().hex[:12]
+    run("UPDATE messages SET job=? WHERE id IN (?,?)", (jid, uid, aid))
     ag_wd = one("SELECT workdir FROM agents WHERE id=?", (agent,))
     wd = (ag_wd["workdir"] if ag_wd and ag_wd["workdir"] else "")
     run("INSERT INTO jobs(id,agent,user_msg,agent_msg,status,cwd) VALUES(?,?,?,?,'queued',?)",
@@ -541,9 +551,15 @@ def sweep_stale():
     return len(rows_)
 
 
-def job_cancel(agent):
-    """取消这个会话的当前任务和所有排队任务。"""
-    js = list(rows("SELECT id, agent_msg FROM jobs WHERE agent=? AND status IN('queued','running')", (agent,)))
+def job_cancel(agent, job=""):
+    """取消这个会话的任务；给了 job 就只取消那一条（排队中的直接撤掉）。"""
+    if job:
+        js = list(rows("SELECT id, agent_msg FROM jobs WHERE id=? AND agent=? AND status='queued'", (job, agent)))
+        if not js:
+            js = list(rows("SELECT id, agent_msg FROM jobs WHERE id=? AND agent=? AND status IN('queued','running')",
+                           (job, agent)))
+    else:
+        js = list(rows("SELECT id, agent_msg FROM jobs WHERE agent=? AND status IN('queued','running')", (agent,)))
     if not js:
         return {"ok": False}
     for j in js:
@@ -1793,7 +1809,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True})
             if p == "/api/cancel":
                 d = self._body()
-                return self._json(job_cancel(d.get("agent", "")))
+                return self._json(job_cancel(d.get("agent", ""), d.get("job", "")))
             if p == "/api/upload":
                 return self._json(upload(self, (parse_qs(u.query).get("agent", [""])[0])))
             self._json({"error": "not found"}, 404)
