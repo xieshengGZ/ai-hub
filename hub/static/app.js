@@ -1135,14 +1135,16 @@ function paintSendBtn(){
   const b = $('btnSend');
   if(!b) return;
   const running = !!(JOB && (JOB.status === 'running' || JOB.status === 'queued'));
-  b.classList.toggle('stop', running);
-  b.innerHTML = '<svg width="22" height="22"><use href="#' + (running ? 'i-stop' : 'i-send') + '"/></svg>';
-  b.setAttribute('onclick', running ? 'cancelJob()' : 'send()');
-  // 任务在跑：按钮是「中止」，无论输入框有没有字都不能变灰
-  if(running){ b.disabled = false; b.removeAttribute('aria-disabled'); return; }
   const empty = !inpText().trim();
-  b.disabled = empty;
-  if(empty) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+  // 有字就是「发送」：任务在跑也照发，消息先留在本地发件箱排队；
+  // 没字才是「中止」。这样边跑边输入不会被卡住。
+  const stopMode = running && empty;
+  b.classList.toggle('stop', stopMode);
+  b.innerHTML = '<svg width="22" height="22"><use href="#' + (stopMode ? 'i-stop' : 'i-send') + '"/></svg>';
+  b.setAttribute('onclick', stopMode ? 'cancelJob()' : 'send()');
+  const off = !stopMode && empty;
+  b.disabled = off;
+  if(off) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
 }
 
 /* 极简 markdown：代码块、行内代码、加粗 */
