@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112728   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112729   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -446,6 +446,11 @@ class Acp:
                 cfg_sig = hashlib.sha1(open(os.path.join(home0, "config.toml"), "rb").read()).hexdigest()[:12]
             except OSError:
                 cfg_sig = ""
+        try:
+            cfg_sig += ":" + hashlib.sha1(json.dumps(self.agent.get("env") or {},
+                                                     sort_keys=True).encode()).hexdigest()[:8]
+        except Exception:
+            pass
         sys.stderr.write("[acp] ensure %s p=%r sid=%r\n" % (self.agent["id"], bool(self.p), self.sid)); sys.stderr.flush()
         if self.p and self.p.poll() is None and self.sid:
             if sig == self.skills_sig and cfg_sig == self.model_sig:
@@ -471,6 +476,17 @@ class Acp:
         home, margs = home0, margs0
         env = dict(os.environ)
         env.update({"AIHUB_HUB": HUB, "AIHUB_TOKEN": TOKEN, "AIHUB_AGENT": self.agent.get("id", "")})
+        extra = self.agent.get("env") or {}
+        if isinstance(extra, dict):
+            for k_, v_ in extra.items():
+                if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", k_ or ""):
+                    env[k_] = str(v_ or "")
+            try:
+                with open(os.path.join(self.state, "env"), "w", encoding="utf-8") as f_:
+                    for k_ in sorted(extra):
+                        f_.write("%s=%s\n" % (k_, extra[k_]))
+            except OSError as e_:
+                sys.stderr.write("write env file failed: %r\n" % e_)
         if home:
             env["KIMI_CODE_HOME"] = home
         self.p = subprocess.Popen(kimi_argv() + margs + ["--skills-dir", sk_dir, "acp"],

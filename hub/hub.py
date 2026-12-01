@@ -149,6 +149,8 @@ def init():
           UNIQUE(id, origin_host));
         CREATE TABLE IF NOT EXISTS agent_skills(
           agent TEXT, skill TEXT, enabled INTEGER DEFAULT 1, PRIMARY KEY(agent, skill));
+        CREATE TABLE IF NOT EXISTS agent_env(
+          agent TEXT, k TEXT, v TEXT, PRIMARY KEY(agent, k));
         CREATE TABLE IF NOT EXISTS hosts(
           name TEXT PRIMARY KEY, token TEXT, created REAL DEFAULT 0, last_seen REAL DEFAULT 0,
           label TEXT);
@@ -604,7 +606,9 @@ def daemon_poll(wait_s, host=""):
                                 "workdir": (j["cwd"] if "cwd" in j.keys() and j["cwd"] else "")},
                         "agent": {"id": ag["id"], "name": ag["name"], "cwd": ag["cwd"],
                                   "prompt": ag["prompt"], "model": ag["model"],
-                                  "model_cfg": model_cfg_for(ag["model"])},
+                                  "model_cfg": model_cfg_for(ag["model"]),
+                                  "env": {r_["k"]: r_["v"] for r_ in rows(
+                                      "SELECT k, v FROM agent_env WHERE agent=?", (ag["id"],))}},
                         "files": [{"id": f["id"], "name": f["name"],
                                    "mime": f["mime"] or "",
                                    "kind": file_kind(f["mime"], f["name"])} for f in files]}
@@ -905,6 +909,12 @@ class Handler(BaseHTTPRequestHandler):
                     h["agents"] = one("SELECT COUNT(*) n FROM agents WHERE host=? AND deleted=0",
                                       (h["name"],))["n"]
                 return self._json({"hosts": hs})
+            if p == "/api/agent/env":
+                if not self._authed():
+                    return
+                aid = q.get("agent", [""])[0]
+                ks = rows("SELECT k, v FROM agent_env WHERE agent=? ORDER BY k", (aid,))
+                return self._json({"text": "\n".join("%s=%s" % (r_["k"], r_["v"]) for r_ in ks)})
             if p == "/api/agents/archived":
                 if not self._authed():
                     return
@@ -1615,6 +1625,29 @@ class Handler(BaseHTTPRequestHandler):
                 run("UPDATE agents SET name=?, monogram=? WHERE id=?", (name, name[0], aid))
                 bump()
                 return self._json({"ok": True, "name": name, "monogram": name[0]})
+            if p == "/api/agent/env":
+                d = self._body()
+                aid = d.get("agent", "")
+                if not one("SELECT id FROM agents WHERE id=? AND deleted=0", (aid,)):
+                    raise Api(404, "没有这个 agent")
+                text = d.get("text") or ""
+                pairs = []
+                for line in text.splitlines():
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    k = k.strip()
+                    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", k):
+                        continue
+                    pairs.append((aid, k, v.strip()))
+                with DB_LOCK, db() as c:
+                    c.execute("DELETE FROM agent_env WHERE agent=?", (aid,))
+                    for row in pairs:
+                        c.execute("INSERT INTO agent_env(agent,k,v) VALUES(?,?,?)", row)
+                    c.commit()
+                bump()
+                return self._json({"ok": True, "count": len(pairs)})
             if p == "/api/agent/workdir":
                 d = self._body()
                 aid = d.get("agent", "")

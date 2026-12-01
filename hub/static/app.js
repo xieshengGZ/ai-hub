@@ -1779,6 +1779,28 @@ async function deleteFile(id){
 }
 
 /* ---------- 技能 ---------- */
+async function loadEnv(){
+  const ta = $('envText');
+  if(!CUR || !ta) return;
+  try{
+    const d = await api('api/agent/env?agent=' + encodeURIComponent(CUR.id));
+    ta.value = d.text || '';
+    const n = (d.text || '').split('\n').filter(x => x.trim()).length;
+    const c = $('envCount'); if(c) c.textContent = n ? n + ' 条' : '';
+  }catch(e){ ta.value = ''; }
+}
+async function saveEnv(){
+  if(!CUR) return;
+  const text = $('envText').value;
+  try{
+    const d = await api('api/agent/env', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({agent: CUR.id, text})});
+    const c = $('envCount'); if(c) c.textContent = d.count ? d.count + ' 条' : '';
+    toast('已保存 ' + d.count + ' 条，下一轮生效');
+    closeSheet();
+  }catch(e){ alert(e.message); }
+}
+
 async function loadSkills(){
   if(!CUR){ $('skillList').innerHTML = '<div class="hint">先打开一个会话。</div>'; return; }
   const d = await api('api/skills?agent=' + encodeURIComponent(CUR.id));
@@ -2223,6 +2245,7 @@ function openSheet(k){
   if(k === 's'){ setTimeout(()=>$('qInput').focus(), 150); }
   if(k === 'team'){ loadTeam(); $('teamCount').textContent = (CUR && CUR.team) ? CUR.team + ' 个' : ''; }
   if(k === 'g') refreshVerLabel();
+  if(k === 'env') loadEnv();
   if(k === 'm'){ renderJobLine(); paintPin(); paintAlways(); paintAgentInfo(); paintCurModel(); paintSkillCount(); loadSkillCache(); }
 }
 function closeSheet(fromHistory){

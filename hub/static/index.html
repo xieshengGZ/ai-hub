@@ -139,6 +139,7 @@
     <button class="item" onclick="togglePin()"><span class="nm">置顶会话</span><span class="r" id="pinLabel">—</span></button>
     <button class="item" onclick="toggleAlways()"><span class="nm">常驻运行</span><span class="r" id="alwaysLabel">—</span></button>
     <button class="item" onclick="openSheet('o')"><span class="nm">输出方式</span><span class="r cur" id="modeLabel">完整</span></button>
+    <button class="item" onclick="openSheet('env')"><span class="nm">环境变量</span><span class="r" id="envCount"></span></button>
     <button class="item" onclick="openSheet('team')"><span class="nm">团队</span><span class="r" id="teamCount"></span></button>
     <button class="item" onclick="openSheet('sk')"><span class="nm">技能</span><span class="r" id="skillCount"></span></button>
     <button class="item" onclick="reloadAgent()"><span class="nm">重载</span><span class="r">重启 ACP</span></button>
@@ -228,6 +229,19 @@
     <div id="archList"></div>
   </div>
 
+  <!-- 环境变量 -->
+  <div class="sheet" id="sheet-env">
+    <div class="grab"></div>
+    <div class="sh"><b>环境变量</b><button class="x" onclick="closeSheet()"><svg width="20" height="20"><use href="#i-close"/></svg></button></div>
+    <div class="hint">只对这个会话生效，每行一条 <code>KEY=VALUE</code>；保存在会话目录的 <code>env</code> 文件里，agent 跑命令时也能读到。</div>
+    <div style="padding:8px 16px 0"><textarea id="envText" rows="8" spellcheck="false"
+      style="width:100%;font:12px/1.6 ui-monospace,Menlo,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);resize:vertical"
+      placeholder="GITHUB_TOKEN=ghp_xxx&#10;API_BASE=https://example.com"></textarea></div>
+    <div style="padding:10px 16px 16px;display:flex;justify-content:flex-end">
+      <button class="pick" style="padding:10px 16px" onclick="saveEnv()">保存</button>
+    </div>
+  </div>
+
   <!-- 技能 -->
   <div class="sheet" id="sheet-sk">
     <div class="grab"></div>
@@ -281,6 +295,6 @@
 
 
 </div>
-<script src="app.js?v=142"></script>
+<script src="app.js?v=143"></script>
 </body>
 </html>
