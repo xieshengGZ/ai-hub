@@ -984,7 +984,7 @@ function draw(m){
     const mark = queued
       ? `<span class="qmark" title="点击取消这条" onclick="cancelQueued('${escAttr(m.job)}')">⏱</span>`
       : '';
-    el.innerHTML = mark + mdInline(m.text) + attHtml(m.files);
+    el.innerHTML = mdInline(m.text) + mark + attHtml(m.files);
   }else{
     let el = box.querySelector(`[data-id="${m.id}"]`);
     if(!el){

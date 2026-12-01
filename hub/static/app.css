@@ -535,7 +535,6 @@ body.pv-open > .phone{visibility:hidden}   /* 预览盖住时后面整页不可�
 .qwait .spin{width:11px;height:11px;border-width:2px}
 
 /* 排队中的自己消息：前面一个小钟，点掉即取消 */
-.msg.me.q{display:flex;align-items:baseline;gap:6px}
-.msg.me .qmark{flex:none;font-size:12px;line-height:1;color:var(--faint);cursor:pointer;
-  padding:2px 3px;border-radius:5px;opacity:.75}
+.msg.me .qmark{display:inline-block;margin-left:7px;font-size:12px;line-height:1;color:var(--faint);
+  cursor:pointer;padding:2px 3px;border-radius:5px;opacity:.75;vertical-align:baseline}
 .msg.me .qmark:hover{opacity:1;background:color-mix(in srgb, var(--ink) 8%, transparent)}
