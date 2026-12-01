@@ -1974,13 +1974,8 @@ async function loadHosts(){
 async function createHost(){
   const name = $('hostName').value.trim();
   if(!name){ toast('先填主机名'); return; }
-  try{
-    await api('api/host/create', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({name})});
-    $('hostName').value = '';
-    await loadHosts(); refreshList();
-    toast('已添加，点「安装命令」拿那条命令');
-  }catch(e){ toast('添加失败：' + e.message); }
+  $('hostName').value = '';
+  await showInstall(name);       // 一步到位：生成命令，装完中枢会自动出现这台主机
 }
 
 async function showInstall(name){
@@ -1995,8 +1990,9 @@ async function showInstall(name){
       body: JSON.stringify({name})});
     const it = d.it;
     const mins = Math.max(1, Math.round((d.expires - Date.now()/1000) / 60));
-    const lin = `curl -fsSL -H "Authorization: Bearer ${it}" https://nykj.store/hub/api/host/install.sh | bash`;
-    const win = `$h=@{Authorization="Bearer ${it}"}; iwr -useb -Headers $h https://nykj.store/hub/api/host/install.ps1 | iex`;
+    const q = encodeURIComponent(name);
+    const lin = `curl -fsSL -H "Authorization: Bearer ${it}" "https://nykj.store/hub/api/host/install.sh?name=${q}" | bash`;
+    const win = `$h=@{Authorization="Bearer ${it}"}; iwr -useb -Headers $h "https://nykj.store/hub/api/host/install.ps1?name=${q}" | iex`;
     const box = document.createElement('div');
     box.style.cssText = 'position:fixed;inset:0;background:rgba(20,24,26,.4);z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:0';
     box.className = 'cmdbox';

@@ -177,11 +177,11 @@
   <div class="sheet" id="sheet-host">
     <div class="grab"></div>
     <div class="sh"><b>主机</b><button class="x" onclick="closeSheet()"><svg width="20" height="20"><use href="#i-close"/></svg></button></div>
-    <div class="hint">每台机器装一个 Daemon；token 在这台机器与中枢之间用，换 token 后要在机器上重装。</div>
+    <div class="hint">填一个名字 → 拿命令 → 在新机器上执行。装完它会自动出现在列表里（不需要提前添加）。</div>
     <div style="padding:2px 16px 10px;display:flex;gap:8px">
       <input id="hostName" placeholder="新主机名，例如 AI2"
         style="flex:1;padding:10px 12px;border:1px solid #D8DED6;border-radius:10px;font:inherit;font-size:14.5px;outline:0">
-      <button class="pick" style="flex:none;padding:10px 14px" onclick="createHost()">添加</button>
+      <button class="pick" style="flex:none;padding:10px 14px" onclick="createHost()">取安装命令</button>
     </div>
     <div id="hostList"></div>
   </div>
@@ -307,6 +307,6 @@
 
 
 </div>
-<script src="app.js?v=152"></script>
+<script src="app.js?v=153"></script>
 </body>
 </html>

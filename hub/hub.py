@@ -150,6 +150,8 @@ def init():
           UNIQUE(id, origin_host));
         CREATE TABLE IF NOT EXISTS agent_skills(
           agent TEXT, skill TEXT, enabled INTEGER DEFAULT 1, PRIMARY KEY(agent, skill));
+        CREATE TABLE IF NOT EXISTS install_tokens(
+          tok TEXT PRIMARY KEY, name TEXT, created REAL, expires REAL, used INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS agent_env(
           agent TEXT, k TEXT, v TEXT, PRIMARY KEY(agent, k));
         CREATE TABLE IF NOT EXISTS hosts(
@@ -405,10 +407,12 @@ class Api(Exception):
 
 # ---------------- 业务 ----------------
 
-def install_token_new(name, ttl=900):
-    """一次性安装令牌：15 分钟有效，用一次就作废。长期 token 不再出现在命令里。"""
+def install_token_new(name="", ttl=900):
+    """一次性安装令牌：15 分钟有效，用一次就作废。
+    不绑定主机——命令里带名字，daemon 上报时中枢再创建这台主机。"""
     tok = uuid.uuid4().hex + uuid.uuid4().hex[:8]
-    run("UPDATE hosts SET itoken=?, iexp=? WHERE name=?", (tok, now() + ttl, name))
+    run("INSERT INTO install_tokens(tok,name,created,expires,used) VALUES(?,?,?,?,0)",
+        (tok, name or "", now(), now() + ttl))
     return tok, now() + ttl
 
 
@@ -422,8 +426,8 @@ def install_token_check(handler):
         tok = (parse_qs(urlparse(handler.path).query).get("it", [""])[0] or "").strip()
     if not tok:
         return None
-    h = one("SELECT name, itoken, iexp FROM hosts WHERE itoken=?", (tok,))
-    if not h or not h.get("iexp") or h["iexp"] < now():
+    h = one("SELECT tok, name, expires, used FROM install_tokens WHERE tok=?", (tok,))
+    if not h or h["used"] or not h["expires"] or h["expires"] < now():
         return None
     return h["name"], tok
 
@@ -1126,7 +1130,8 @@ class Handler(BaseHTTPRequestHandler):
                     ok_ = install_token_check(self)
                     if not ok_:
                         return self._json({"error": "安装令牌无效或已过期，回中枢重新生成"}, 403)
-                    data = self._install_ps1(ok_[0], ok_[1]).encode()
+                    nm_ = (parse_qs(u.query).get("name", [""])[0] or ok_[0] or "my-server").strip()[:32]
+                    data = self._install_ps1(nm_, ok_[1]).encode()
                     ctype = "text/plain; charset=utf-8"
                 self.send_response(200)
                 self.send_header("Content-Type", ctype)
@@ -1139,7 +1144,8 @@ class Handler(BaseHTTPRequestHandler):
                 ok_ = install_token_check(self)
                 if not ok_:
                     return self._json({"error": "安装令牌无效或已过期，回中枢重新生成"}, 403)
-                return self._install_script(ok_[0], ok_[1])
+                nm_ = (parse_qs(u.query).get("name", [""])[0] or ok_[0] or "my-server").strip()[:32]
+                return self._install_script(nm_, ok_[1])
             if p == "/api/webver":
                 try:
                     idx = open(os.path.join(STATIC, "index.html"), encoding="utf-8").read()
@@ -1494,18 +1500,35 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/host/install_token":
                 d = self._body()
                 name = (d.get("name") or "").strip()
-                if not one("SELECT name FROM hosts WHERE name=?", (name,)):
-                    raise Api(404, "没有这台主机")
+                if name and len(name) > 32:
+                    raise Api(400, "主机名最多 32 个字")
                 tok, exp = install_token_new(name)
                 return self._json({"ok": True, "it": tok, "expires": exp})
             if p == "/api/host/claim":
                 ok_ = install_token_check(self)
                 if not ok_:
                     raise Api(403, "安装令牌无效或已过期，回中枢重新生成")
-                name, tok = ok_
+                token_name, tok = ok_
+                d = {}
+                try:
+                    d = self._body() or {}
+                except Exception:
+                    d = {}
+                name = (d.get("name") or self.headers.get("X-Host-Name") or token_name or "").strip()
+                if not name:
+                    raise Api(400, "要告诉我这台机器叫什么")
+                if len(name) > 32:
+                    raise Api(400, "主机名最多 32 个字")
                 h = one("SELECT token FROM hosts WHERE name=?", (name,))
-                run("UPDATE hosts SET itoken=NULL, iexp=NULL WHERE name=?", (name,))
-                return self._json({"name": name, "token": (h or {}).get("token") or ""})
+                if h:
+                    host_token = h["token"] or ""
+                else:
+                    host_token = uuid.uuid4().hex + uuid.uuid4().hex[:8]
+                    run("INSERT INTO hosts(name,token,created,last_seen) VALUES(?,?,?,0)",
+                        (name, host_token, now()))
+                run("UPDATE install_tokens SET used=1 WHERE tok=?", (tok,))
+                bump()
+                return self._json({"name": name, "token": host_token})
             if p == "/api/host/reload":
                 # 让节点自己重载：相当于远程 systemctl restart，给没有 SSH 的机器（Windows）用
                 d = self._body()
@@ -1899,7 +1922,7 @@ $LogDir = Join-Path $Root "logs"
 New-Item -ItemType Directory -Force -Path $Dir,$LogDir | Out-Null
 
 Write-Host "==> claim"
-$claim = Invoke-RestMethod -Method Post -Uri "$Hub/api/host/claim" -Headers @{ Authorization = "Bearer $Itoken" }
+$claim = Invoke-RestMethod -Method Post -Uri "$Hub/api/host/claim" -Headers @{ Authorization = "Bearer $Itoken" } -ContentType "application/json" -Body (@{ name = "%(host)s" } | ConvertTo-Json)
 $HostName = $claim.name
 $Token = $claim.token
 
@@ -1947,7 +1970,8 @@ command -v python3 >/dev/null || { echo "缺 python3"; exit 1; }
 command -v kimi >/dev/null || echo "!! 没找到 kimi 命令，Daemon 装好了也跑不了模型，请先安装并登录 kimi"
 mkdir -p "$DIR" "$HOME/aihub/logs"
 echo "==> 换取本机凭据"
-CLAIM=$(curl -fsS -X POST "$HUB/api/host/claim" -H "Authorization: Bearer $IT") || {
+CLAIM=$(curl -fsS -X POST "$HUB/api/host/claim" -H "Authorization: Bearer $IT" \
+  -H "Content-Type: application/json" -d "{\"name\":\"$HOST_NAME\"}") || {
   echo "!! 安装令牌无效或已过期，回中枢重新生成一条命令"; exit 1; }
 read -r HOST_NAME TOKEN <<EOF2
 $(printf '%%s' "$CLAIM" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["name"]+"\t"+d["token"])')
