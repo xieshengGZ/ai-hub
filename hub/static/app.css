@@ -4,7 +4,7 @@
   --amber:#B07C33; --red:#A33A2B;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;width:100%;top:0;left:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:#DFE3DE;color:var(--ink);font-size:16px;line-height:1.55;
   font-family:-apple-system,"Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;
   -webkit-font-smoothing:antialiased;display:flex;justify-content:center;align-items:flex-start}
@@ -579,3 +579,8 @@ html.kb .inpgrab{height:6px;margin-bottom:0}
 .exp:hover{opacity:1;color:var(--sub)}
 .exp:active{opacity:1;transform:scale(.92)}
 @media (min-width:900px){ .exp{display:none!important} }
+
+/* 手机：整页固定在视口里，iOS 键盘推动视觉视口时内容不被带着走 */
+@media (max-width:899px){
+  .phone{position:fixed;inset:0;height:var(--app-h,100%);max-width:none}
+}
