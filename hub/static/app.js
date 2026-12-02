@@ -609,10 +609,14 @@ document.addEventListener('visibilitychange', () => {
 (function(){
   let startY = null, pulling = false;
   const chat = () => $('chat');
+  let startCount = 0;
   document.addEventListener('touchstart', e => {
     if($('s-chat').classList.contains('hide') || !CUR) return;
     const c = chat();
-    if(c.scrollTop <= 0) startY = e.touches[0].clientY;
+    if(c.scrollTop <= 0){
+      startY = e.touches[0].clientY;
+      startCount = c.querySelectorAll('.msg').length;
+    }
   }, {passive:true});
   document.addEventListener('touchmove', e => {
     if(startY === null) return;
@@ -622,11 +626,15 @@ document.addEventListener('visibilitychange', () => {
       toast(HAS_MORE ? '松手加载更早' : '松手刷新');
     }
   }, {passive:true});
-  document.addEventListener('touchend', () => {
+  document.addEventListener('touchend', async () => {
     if(pulling){
       pulling = false;
+      const c = chat();
+      const grew = c && c.querySelectorAll('.msg').length > startCount;
       // 顶部还有更早的记录时，下拉先加载历史，不要拿"已刷新"糊弄过去
-      if(HAS_MORE) loadEarlier(); else refreshChat();
+      if(HAS_MORE) await loadEarlierTop();
+      else if(grew){ if(c) c.scrollTop = 0; }   // 手势期间已自动加载：把视口移到新内容
+      else refreshChat();
     }
     startY = null;
   });
@@ -1122,22 +1130,31 @@ function renderLoadMore(){
   const b = document.createElement('button');
   b.className = 'loadmore';
   b.textContent = '加载更早的消息（还有更多）';
-  b.onclick = loadEarlier;
+  b.onclick = loadEarlierTop;
   box.insertBefore(b, box.firstChild);
 }
-let EARLIER_BUSY = false;
+let EARLIER_BUSY = false, EARLIER_HOLD = 0;
 async function loadEarlier(){
   if(!CUR || !HAS_MORE || EARLIER_BUSY) return;
   EARLIER_BUSY = true;
   try{
     WIN = Math.min(400, WIN * 2);
     await pull(true, true);
+    EARLIER_HOLD = Date.now() + 600;   // 防止把 scrollTop 归零后又立刻触发下一轮
   }finally{ EARLIER_BUSY = false; }
+}
+/* 下拉/点按钮：加载完把视口放到新加载的最上面，让人立刻看到历史，
+   而不是锚在原来的第一条消息上、看起来像什么都没发生 */
+async function loadEarlierTop(){
+  await loadEarlier();
+  const b = $('chat');
+  if(b) b.scrollTop = 0;
 }
 /* 滚到顶部就自动加载更早的消息，不用再去点按钮 */
 async function maybeLoadEarlier(){
   const box = $('chat');
   if(!box || !CUR || !HAS_MORE || EARLIER_BUSY) return;
+  if(Date.now() < EARLIER_HOLD) return;
   if(box.scrollTop > 24) return;
   await loadEarlier();
   const b2 = $('chat');
