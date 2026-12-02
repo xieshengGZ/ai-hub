@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112738   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112741   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -512,12 +512,13 @@ class Acp:
             for k_, v_ in extra.items():
                 if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", k_ or ""):
                     env[k_] = str(v_ or "")
-            try:
-                with open(os.path.join(self.state, "env"), "w", encoding="utf-8") as f_:
-                    for k_ in sorted(extra):
-                        f_.write("%s=%s\n" % (k_, extra[k_]))
-            except OSError as e_:
-                sys.stderr.write("write env file failed: %r\n" % e_)
+            if extra:
+                try:
+                    with open(os.path.join(self.state, "env"), "w", encoding="utf-8") as f_:
+                        for k_ in sorted(extra):
+                            f_.write("%s=%s\n" % (k_, extra[k_]))
+                except OSError as e_:
+                    sys.stderr.write("write env file failed: %r\n" % e_)
         if home:
             env["KIMI_CODE_HOME"] = home
         self.p = subprocess.Popen(kimi_argv() + margs + ["--skills-dir", sk_dir, "acp"],
@@ -1359,6 +1360,62 @@ def heartbeat():
 ALWAYS = set()  # noqa
 
 
+def diag_text(agent_id, what):
+    """只读诊断：这个 agent 的 state / sid / kimi 会话目录。
+    只列文件与 id，不读 env 内容、不执行任意命令。"""
+    import glob as _g
+    base = os.path.expanduser("~/aihub")
+    aid = agent_id or "*"
+    def mt(p):
+        try:
+            return time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(p)))
+        except OSError:
+            return "?"
+    out = []
+    if what in ("state", "all"):
+        for d in sorted(_g.glob(os.path.join(base, "state", aid + "-*"))):
+            out.append("STATE %s  mtime=%s" % (d, mt(d)))
+            for sub in ("env", "home/sessions", "skills"):
+                p_ = os.path.join(d, sub)
+                if os.path.exists(p_):
+                    out.append("  %s  %s" % (sub, "dir" if os.path.isdir(p_) else "file"))
+    if what in ("sid", "all"):
+        for f_ in sorted(_g.glob(os.path.join(base, "logs", "sid-%s-*.txt" % aid))):
+            try:
+                sid = open(f_, encoding="utf-8").read().strip()
+            except OSError:
+                sid = "?"
+            out.append("SID %s  mtime=%s  id=%s" % (f_, mt(f_), sid))
+    if what in ("sessions", "all"):
+        roots = _g.glob(os.path.join(base, "state", aid + "-*", "home", "sessions"))
+        roots.append(os.path.expanduser("~/.kimi-code/sessions"))
+        for root in roots:
+            for d in sorted(_g.glob(os.path.join(root, "*"))):
+                if not os.path.isdir(d):
+                    continue
+                n = sum(len(fs) for _, _, fs in os.walk(d))
+                out.append("SESS %s  files=%d  mtime=%s" % (d, n, mt(d)))
+                # 工作区下面通常还有按 session id 分的目录；列出最近 20 个
+                kids = []
+                for k in _g.glob(os.path.join(d, "*")):
+                    if os.path.isdir(k):
+                        kn = sum(len(fs) for _, _, fs in os.walk(k))
+                        kids.append((os.path.getmtime(k), k, kn))
+                for t_, k, kn in sorted(kids, reverse=True)[:20]:
+                    out.append("  SUB %s  files=%d  mtime=%s" % (os.path.basename(k), kn, mt(k)))
+    if what in ("env", "all"):
+        for f_ in sorted(_g.glob(os.path.join(base, "state", aid + "-*", "env"))):
+            keys = []
+            try:
+                for line in open(f_, encoding="utf-8"):
+                    if "=" in line:
+                        keys.append(line.split("=", 1)[0])
+            except OSError:
+                pass
+            out.append("ENV %s  keys=%s  mtime=%s" % (f_, ",".join(keys) or "-", mt(f_)))
+    return "\n".join(out[:300]) or "no data"
+
+
 def refresh_agents():
     """常驻 agent 保持实例；非常驻的空闲 30 分钟回收。"""
     while not STOP.is_set():
@@ -1399,6 +1456,43 @@ def refresh_agents():
                         sys.stderr.write("reload_self: 重启自己\n")
                         sys.stderr.flush()
                         os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
+                        continue
+                    if op.get("op") == "diag":
+                        txt = diag_text(op.get("agent") or "", op.get("path") or "all")
+                        http("/api/daemon/op_done",
+                             {"id": op["id"], "result": txt[:40000]}, timeout=15)
+                        continue
+                    if op.get("op") == "set_sid":
+                        aid_ = op.get("agent") or ""
+                        sid_ = (op.get("path") or "").strip()
+                        if re.fullmatch(r"session_[0-9a-fA-F-]{8,}", sid_):
+                            import glob as _g
+                            n_ = 0
+                            for f_ in _g.glob(os.path.expanduser("~/aihub/logs/sid-%s-*.txt" % aid_)):
+                                try:
+                                    open(f_, "w", encoding="utf-8").write(sid_ + "\n")
+                                    n_ += 1
+                                except OSError:
+                                    pass
+                            a_ = PROCS.pop(aid_, None)
+                            if a_:
+                                a_.kill()
+                            # 顺手把环境变量文件补回（state 目录可能有多个）
+                            try:
+                                env_ = http("/api/daemon/env?agent=%s" % aid_, timeout=15).get("env") or {}
+                                for d_ in _g.glob(os.path.expanduser("~/aihub/state/%s-*" % aid_)):
+                                    if env_:
+                                        with open(os.path.join(d_, "env"), "w", encoding="utf-8") as f_:
+                                            for k_ in sorted(env_):
+                                                f_.write("%s=%s\n" % (k_, env_[k_]))
+                            except Exception as e_:
+                                sys.stderr.write("restore env failed: %r\n" % e_)
+                            http("/api/daemon/op_done",
+                                 {"id": op["id"], "result": "sid set to %s (%d files)" % (sid_, n_)},
+                                 timeout=15)
+                        else:
+                            http("/api/daemon/op_done",
+                                 {"id": op["id"], "result": "bad sid"}, timeout=15)
                         continue
                     # 正在跑任务的 agent 不打断：把重启/清理类操作推迟到它空闲
                     if op.get("agent"):

@@ -184,6 +184,10 @@ def init():
             c.execute("ALTER TABLE daemon_ops ADD COLUMN host TEXT")
         except Exception:
             pass
+        try:
+            c.execute("ALTER TABLE daemon_ops ADD COLUMN result TEXT")
+        except Exception:
+            pass
         cols = [r[1] for r in c.execute("PRAGMA table_info(skills)")]
         ddl = (c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='skills'").fetchone() or [""])[0] or ""
         need_rebuild = ("origin_host" not in cols) or ("id TEXT PRIMARY KEY" in ddl)
@@ -864,6 +868,13 @@ class Handler(BaseHTTPRequestHandler):
                 if not h or not h["token"]:
                     raise Api(404, "没有这台主机")
                 return self._json({"name": h["name"], "token": h["token"]})
+            if p == "/api/host/diag":
+                nm = (q.get("name", [""])[0] or "").strip()
+                aid = (q.get("agent", [""])[0] or "").strip()
+                out = rows("SELECT id,agent,op,path,ts,done,result FROM daemon_ops "
+                           "WHERE op='diag' AND (?='' OR host=?) AND (?='' OR agent=?) "
+                           "ORDER BY id DESC LIMIT 5", (nm, nm, aid, aid))
+                return self._json({"diag": out})
             if p == "/api/host/rotate":
                 d = self._body()
                 name = (d.get("name") or "").strip()
@@ -1088,6 +1099,12 @@ class Handler(BaseHTTPRequestHandler):
                     "ops": rows("SELECT id,agent,op,path FROM daemon_ops "
                                 "WHERE done=0 AND (host IS NULL OR host='' OR host=?) ORDER BY id",
                                 (mine,))})
+            if p == "/api/daemon/env":
+                if not daemon_ok(self):
+                    return self._json({"error": "forbidden"}, 403)
+                aid_ = (q.get("agent", [""])[0] or "").strip()
+                return self._json({"env": {r_["k"]: r_["v"] for r_ in rows(
+                    "SELECT k, v FROM agent_env WHERE agent=?", (aid_,))}})
             if p == "/api/daemon/version":
                 if not daemon_ok(self):
                     return self._json({"error": "forbidden"}, 403)
@@ -1286,7 +1303,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"job": jid, "agent": aid, "agent_msg": aidm})
             if p == "/api/daemon/op_done":
                 d = self._body()
-                run("UPDATE daemon_ops SET done=1 WHERE id=?", (d.get("id"),))
+                run("UPDATE daemon_ops SET done=1, result=? WHERE id=?",
+                    ((d.get("result") or "")[:60000], d.get("id")))
                 return self._json({"ok": True})
             if p == "/api/daemon/task":
                 return self._json(self.task_state(self._body().get("job", "")))
@@ -1530,6 +1548,30 @@ class Handler(BaseHTTPRequestHandler):
                 run("UPDATE install_tokens SET used=1 WHERE tok=?", (tok,))
                 bump()
                 return self._json({"name": name, "token": host_token})
+            if p == "/api/host/session":
+                d = self._body()
+                nm = (d.get("name") or "").strip()
+                aid = (d.get("agent") or "").strip()
+                sid = (d.get("sid") or "").strip()
+                if not nm or not aid:
+                    raise Api(400, "要指定主机和 agent")
+                if not re.fullmatch(r"session_[0-9a-fA-F-]{8,}", sid):
+                    raise Api(400, "sid 格式不对")
+                run("INSERT INTO daemon_ops(agent, op, path, ts, host) VALUES(?,?,?,?,?)",
+                    (aid, "set_sid", sid, now(), nm))
+                return self._json({"ok": True})
+            if p == "/api/host/diag":
+                d = self._body()
+                nm = (d.get("name") or "").strip()
+                aid = (d.get("agent") or "").strip()
+                what = (d.get("what") or "all").strip()
+                if what not in ("state", "sid", "sessions", "env", "all"):
+                    raise Api(400, "what 只能是 state/sid/sessions/all")
+                if not nm:
+                    raise Api(400, "要指定主机")
+                run("INSERT INTO daemon_ops(agent, op, path, ts, host) VALUES(?,?,?,?,?)",
+                    (aid, "diag", what, now(), nm))
+                return self._json({"ok": True})
             if p == "/api/host/reload":
                 # 让节点自己重载：相当于远程 systemctl restart，给没有 SSH 的机器（Windows）用
                 d = self._body()
