@@ -617,10 +617,17 @@ document.addEventListener('visibilitychange', () => {
   document.addEventListener('touchmove', e => {
     if(startY === null) return;
     const dy = e.touches[0].clientY - startY;
-    if(dy > 60 && !pulling){ pulling = true; toast('松手刷新'); }
+    if(dy > 60 && !pulling){
+      pulling = true;
+      toast(HAS_MORE ? '松手加载更早' : '松手刷新');
+    }
   }, {passive:true});
   document.addEventListener('touchend', () => {
-    if(pulling){ pulling = false; refreshChat(); }
+    if(pulling){
+      pulling = false;
+      // 顶部还有更早的记录时，下拉先加载历史，不要拿"已刷新"糊弄过去
+      if(HAS_MORE) loadEarlier(); else refreshChat();
+    }
     startY = null;
   });
 })();
