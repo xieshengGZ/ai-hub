@@ -550,16 +550,6 @@ def session_send(agent, text, mode="full"):
     return {"user_msg": uid, "agent_msg": aid, "job": jid}
 
 
-def sweep_stale():
-    rows_ = rows("SELECT id, agent_msg FROM jobs WHERE status='running' AND started IS NOT NULL AND started < ?",
-                 (now() - 2400,))
-    for j in rows_:
-        run("UPDATE jobs SET status='error', ended=?, error='超时，守护进程可能掉线' WHERE id=?", (now(), j["id"]))
-        run("UPDATE messages SET status='error', text=CASE WHEN text='' THEN '任务超时：守护进程掉线或没有响应' ELSE text END WHERE id=?",
-            (j["agent_msg"],))
-    return len(rows_)
-
-
 def job_cancel(agent, job=""):
     """取消这个会话的任务；给了 job 就只取消那一条（排队中的直接撤掉）。"""
     if job:
@@ -2117,18 +2107,6 @@ systemctl is-active aihub-daemon && echo "==> 已上线：$HOST_NAME" || echo "!
         self.wfile.write(data)
 
 
-def sweep_loop():
-    """每 60 秒兜底一次：daemon 自己 30 分钟会停，这里 40 分钟还没结束就标超时。"""
-    while True:
-        try:
-            n = sweep_stale()
-            if n:
-                sys.stderr.write("sweep: marked %d stale jobs\n" % n)
-        except Exception as e:
-            sys.stderr.write("sweep failed: %r\n" % e)
-        time.sleep(60)
-
-
 def cleanup_loop():
     """每天清一次过期数据：消息 180 天、产出 30 天、暂存附件 7 天。"""
     while True:
@@ -2158,7 +2136,6 @@ def cleanup_loop():
 def main():
     init()
     threading.Thread(target=cleanup_loop, daemon=True).start()
-    threading.Thread(target=sweep_loop, daemon=True).start()
     port = int(CONF.get("port", 8791))
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     srv.daemon_threads = True
