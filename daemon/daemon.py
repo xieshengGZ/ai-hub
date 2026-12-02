@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112732   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112733   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -798,6 +798,19 @@ def _run_job(job, agent, files):
         raise RuntimeError("这个 agent 没有指定模型：请在中枢的会话里选一个模型后再发消息")
     text = job["text"]
     text = attach_files(text, cwd, files)
+    extra_env = agent.get("env") or {}
+    if isinstance(extra_env, dict) and extra_env and "@.aihub-env" in text:
+        # 会话环境变量落成文件，@.aihub-env 就地换成绝对路径。
+        # 文件放壳的 state 目录，不进项目目录，避免把密钥带进 git。
+        env_path = os.path.join(state_dir(cwd, agent.get("id")), "env")
+        try:
+            os.makedirs(os.path.dirname(env_path), exist_ok=True)
+            with open(env_path, "w", encoding="utf-8") as f_:
+                for k_ in sorted(extra_env):
+                    f_.write("%s=%s\n" % (k_, extra_env[k_]))
+            text = text.replace("@.aihub-env", env_path)
+        except OSError as e_:
+            sys.stderr.write("write env file failed: %r\n" % e_)
     parts = [{"type": "text", "text": text}]
     if (agent.get("model_cfg") or {}).get("vision"):
         for f in files or []:

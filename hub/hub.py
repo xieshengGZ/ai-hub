@@ -1074,6 +1074,13 @@ class Handler(BaseHTTPRequestHandler):
                 for f in rows_:
                     f["kind"] = file_kind(f["mime"], f["name"])
                     f["url"] = "api/file?id=" + f["id"]
+                if not q.get("staged", [""])[0] and one(
+                        "SELECT 1 FROM agent_env WHERE agent=? LIMIT 1", (ag,)):
+                    # 环境变量是壳写的文件，不在 files 表里；@ 时也要能提及
+                    rows_.insert(0, {"id": "env:" + ag, "name": ".aihub-env", "size": 0,
+                                     "mime": "text/plain", "ts": now(), "msg": None,
+                                     "dir": "", "kind": "file", "url": "",
+                                     "virtual": "env"})
                 return self._json({"files": rows_})
             if p == "/api/file":
                 if not self._authed():

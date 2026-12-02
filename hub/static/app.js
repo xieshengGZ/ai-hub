@@ -1776,8 +1776,9 @@ function atPaint(){
   const list = AT.length
     ? '<div class="hd">最近的文件</div>'
       + AT.map((f, i) => '<div class="it' + (i === AT_IDX ? ' cur' : '') + '" onclick="useFile(' + i + ')">'
-        + '<b>@' + esc(f.name) + '</b><span>' + (f.dir === 'out' ? '产出' : (f.msg ? '已发过' : '待发'))
-        + ' · ' + (f.size/1024).toFixed(0) + ' KB</span></div>').join('')
+        + '<b>@' + esc(f.name) + '</b><span>' + (f.virtual === 'env' ? '环境变量'
+          : f.dir === 'out' ? '产出' : (f.msg ? '已发过' : '待发'))
+        + (f.virtual === 'env' ? '' : ' · ' + (f.size/1024).toFixed(0) + ' KB') + '</span></div>').join('')
     : '';
   m.innerHTML = acts + list;
   m.classList.add('on');
