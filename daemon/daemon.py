@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112734   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112735   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -1248,6 +1248,20 @@ def migrate_user_skills(force=False):
 RUNNING_HASH = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
 
 
+def _stop_children():
+    """原地重启前先把空闲的 ACP 子进程收掉。
+    留着它们的话，新 daemon 再拉一个 ACP 会抢同一个 kimi 会话，
+    报 session.stale，随后只能新建会话——表现为 agent 失忆。"""
+    with LOCK:
+        insts = list(PROCS.values())
+        PROCS.clear()
+    for i_ in insts:
+        try:
+            i_.kill()
+        except Exception:
+            pass
+
+
 def self_update():
     """从 Hub 拉最新 daemon.py：校验、热替换、原地重启。有任务在跑就等下一轮。"""
     with LOCK:
@@ -1261,6 +1275,7 @@ def self_update():
         if v.get("sha256") == cur:
             sys.stderr.write("self-update: reloading new code\n")
             sys.stderr.flush()
+            _stop_children()
             os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
             return
         data = http("/api/daemon/source", raw=True, timeout=60)
@@ -1282,6 +1297,8 @@ def self_update():
         os.replace(new, os.path.abspath(__file__))
         sys.stderr.write("self-update: applied %s, restarting\n" % (v.get("sha256") or "")[:12])
         sys.stderr.flush()
+        _stop_children()
+        time.sleep(0.3)
         os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
     except Exception as e:
         sys.stderr.write("self-update failed: %r\n" % e)
