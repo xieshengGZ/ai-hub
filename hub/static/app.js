@@ -1118,10 +1118,25 @@ function renderLoadMore(){
   b.onclick = loadEarlier;
   box.insertBefore(b, box.firstChild);
 }
+let EARLIER_BUSY = false;
 async function loadEarlier(){
-  if(!CUR || !HAS_MORE) return;
-  WIN = Math.min(400, WIN * 2);
-  await pull(true, true);
+  if(!CUR || !HAS_MORE || EARLIER_BUSY) return;
+  EARLIER_BUSY = true;
+  try{
+    WIN = Math.min(400, WIN * 2);
+    await pull(true, true);
+  }finally{ EARLIER_BUSY = false; }
+}
+/* 滚到顶部就自动加载更早的消息，不用再去点按钮 */
+async function maybeLoadEarlier(){
+  const box = $('chat');
+  if(!box || !CUR || !HAS_MORE || EARLIER_BUSY) return;
+  if(box.scrollTop > 24) return;
+  await loadEarlier();
+  const b2 = $('chat');
+  if(b2 && HAS_MORE && b2.scrollTop <= 24 && b2.scrollHeight <= b2.clientHeight + 8){
+    await loadEarlier();
+  }
 }
 
 function renderBrief(){
@@ -2527,7 +2542,7 @@ if ('serviceWorker' in navigator) {
 }
 try{ $('fileInput').disabled = true; }catch(e){}
 if($('chat')){
-  $('chat').addEventListener('scroll', () => { window.STICK = nearBottom(); }, {passive:true});
+  $('chat').addEventListener('scroll', () => { window.STICK = nearBottom(); maybeLoadEarlier(); }, {passive:true});
 }
 function checkWebVer(){
   const m = /app\.js\?v=(\d+)/.exec([...document.scripts].map(x => x.src).join(' '));
