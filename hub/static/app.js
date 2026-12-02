@@ -569,17 +569,6 @@ async function hardReload(){
   setTimeout(() => { location.reload(); }, newer ? 600 : 250);
 }
 
-async function reloadChat(){
-  if(!CUR) return;
-  const id = CUR.id;
-  CHAT_CACHE.delete(id);
-  try{ await cacheSet('chat:' + CACHE_SCHEMA + ':' + id, null); }catch(e){}
-  WIN = 50; HAS_MORE = false; FIRST_ID = 0; LAST_ID = 0;
-  $('chat').innerHTML = ''; RENDERED.clear();
-  await pull(true);
-  toast('已从服务端重载');
-}
-
 /* 打开菜单时顺手标一下有没有新版 */
 async function refreshVerLabel(){
   const lab = $('verLabel');
