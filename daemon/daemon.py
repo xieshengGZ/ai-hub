@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112733   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112734   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -1577,7 +1577,7 @@ def main():
         if time.time() - last_hb > 20:
             heartbeat()
             last_hb = time.time()
-        if time.time() - last_upd > 600:
+        if time.time() - last_upd > 60:
             last_upd = time.time()
             threading.Thread(target=self_update, daemon=True).start()
         if time.time() - last_usage > 3600:
