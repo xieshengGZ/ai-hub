@@ -829,12 +829,15 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         p = u.path
+        if q.get("reset") and p in ("", "/", "/hub", "/hub/", "/index.html", "/hub/index.html"):
+            return self._static("index.html", reset=True)
         if p.startswith("/hub/"):
             return self._static(p[4:])
         if not p.startswith("/api/"):
             return self._static(p.lstrip("/") or "index.html")
         if p in ("/", "/hub", "/index.html"):
-            return self._static("index.html")
+            # ?reset=1：让浏览器清掉本站 HTTP 缓存和 CacheStorage，专治旧壳卡住
+            return self._static("index.html", reset=bool(q.get("reset")))
         try:
             if (p not in ("/api/health", "/api/webver", "/api/authinfo")
                     and p not in ("/api/monitor/push.sh", "/api/host/install.sh",
@@ -2081,7 +2084,7 @@ systemctl is-active aihub-daemon && echo "==> 已上线：$HOST_NAME" || echo "!
         return {"ok": True}
 
     # ---- 静态 ----
-    def _static(self, rel):
+    def _static(self, rel, reset=False):
         rel = rel.split("?")[0]
         if rel in ("", "/"):
             rel = "index.html"
@@ -2101,6 +2104,8 @@ systemctl is-active aihub-daemon && echo "==> 已上线：$HOST_NAME" || echo "!
         self.send_header("Content-Type", ctype + ("; charset=utf-8" if ctype.startswith("text/") else ""))
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        if reset:
+            self.send_header("Clear-Site-Data", '"cache"')
         self.end_headers()
         self.wfile.write(data)
 
