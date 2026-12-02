@@ -569,6 +569,17 @@ async function hardReload(){
   setTimeout(() => { location.reload(); }, newer ? 600 : 250);
 }
 
+async function reloadChat(){
+  if(!CUR) return;
+  const id = CUR.id;
+  CHAT_CACHE.delete(id);
+  try{ await cacheSet('chat:' + CACHE_SCHEMA + ':' + id, null); }catch(e){}
+  WIN = 50; HAS_MORE = false; FIRST_ID = 0; LAST_ID = 0;
+  $('chat').innerHTML = ''; RENDERED.clear();
+  await pull(true);
+  toast('已从服务端重载');
+}
+
 /* 打开菜单时顺手标一下有没有新版 */
 async function refreshVerLabel(){
   const lab = $('verLabel');
@@ -682,7 +693,16 @@ async function openAgent(id){
     renderLoadMore();
     $('chat').scrollTop = $('chat').scrollHeight;
     window.STICK = true;
-    try{ await pull(false); }catch(e){ if(gen === CHAT_GEN) $('chatSub').textContent = '同步失败：' + e.message; }
+    try{
+      // 缓存只剩一两条通常是被系统清过或写坏了；这时候不能只补增量，
+      // 否则 LAST_ID 已经是最新，永远拉不回历史。直接按服务端重载一页。
+      if(cached.msgs.size <= 2){
+        WIN = 50;
+        await pull(true);
+      }else{
+        await pull(false);
+      }
+    }catch(e){ if(gen === CHAT_GEN) $('chatSub').textContent = '同步失败：' + e.message; }
   }else{
     try{ await pull(true); }catch(e){ if(gen === CHAT_GEN) $('chatSub').textContent = '加载失败：' + e.message; }
   }
