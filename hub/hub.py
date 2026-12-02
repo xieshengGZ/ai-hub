@@ -1684,8 +1684,8 @@ class Handler(BaseHTTPRequestHandler):
                 d = self._body()
                 aid = d.get("agent", "")
                 th = (d.get("think") or "").strip()
-                if th not in ("", "off", "low", "medium", "high"):
-                    raise Api(400, "思考模式只能是 off/low/medium/high 或留空")
+                if th not in ("", "low", "high", "max"):
+                    raise Api(400, "思考模式只能是 low/high/max 或留空")
                 if not one("SELECT id FROM agents WHERE id=? AND deleted=0", (aid,)):
                     raise Api(404, "没有这个 agent")
                 run("UPDATE agents SET think=? WHERE id=?", (th, aid))

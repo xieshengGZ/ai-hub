@@ -1551,7 +1551,7 @@ function modelShort(id){
 }
 function thinkLabel(v){
   // 不设环境变量时，kimi 对支持思考的模型默认用 high；界面直接显示实际档位
-  return ({ off: '思考 关', low: '思考 低', medium: '思考 中', high: '思考 高' })[v || 'high'];
+  return ({ off: '思考 关', low: '思考 低', medium: '思考 中', high: '思考 高', max: '思考 最高' })[v || 'high'];
 }
 async function loadModels(){
   try{ const d = await api('api/models'); MODELS = d.models || []; }
@@ -1625,7 +1625,7 @@ function openModelPick(){
     `<div class="item" onclick="pickModel('${escAttr(id)}')"><span class="nm">${esc(name)}<br>` +
     `<span style="font-size:12px;color:#8B949A">${esc(sub || '')}</span></span>` +
     (CUR.model === id ? '<span class="r" style="color:#0F5B63">当前</span>' : '') + '</div>';
-  const THINK = [['off', '关'], ['low', '低'], ['medium', '中'], ['high', '高']];
+  const THINK = [['low', '低'], ['high', '高'], ['max', '最高']];
   const curThink = CUR.think || 'high';
   const thinkRow = '<div class="hint" style="padding:12px 16px 4px">思考模式</div>' +
     '<div class="thinkrow" style="display:flex;gap:6px;padding:0 16px 12px;flex-wrap:wrap">' +
@@ -1644,7 +1644,7 @@ async function setThink(v){
       body: JSON.stringify({agent: CUR.id, think: v})});
     CUR.think = v;
     const a = AGENTS.find(x => x.id === CUR.id); if(a) a.think = v;
-    toast('思考模式：' + ({off:'关', low:'低', medium:'中', high:'高'})[v]);
+    toast('思考模式：' + ({off:'关', low:'低', medium:'中', high:'高', max:'最高'})[v]);
     openModelPick();
   }catch(e){ alert(e.message); }
 }
