@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112735   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112736   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -881,10 +881,8 @@ def _run_job(job, agent, files):
                                  % (msg_[:40], agent["id"]))
                 a.kill()
                 a.sid = ""
-                try:
-                    os.remove(sid_path(agent))
-                except OSError:
-                    pass
+                # 不删 sid 文件：重开 ACP 时还会 session/load 同一个会话，
+                # 只有 load 真的失败才会新建，避免一遇 stale 就丢记忆。
                 stop = a.prompt_stream(parts, on_chunk, lambda: state["cancel"],
                                    lambda: state.__setitem__("last_text", time.time()))
             else:
