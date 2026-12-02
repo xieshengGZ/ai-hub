@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112736   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112737   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -869,8 +869,10 @@ def _run_job(job, agent, files):
     sys.stderr.write("[job] acp ready\n"); sys.stderr.flush()
     try:
         try:
-            stop = a.prompt_stream(parts, on_chunk, lambda: state["cancel"],
-                               lambda: state.__setitem__("last_text", time.time()))
+            stop = a.prompt_stream(
+                parts, on_chunk,
+                lambda: state["cancel"] or (time.time() - started > 1800),
+                lambda: state.__setitem__("last_text", time.time()))
         except RuntimeError as e:
             # CLI 侧会话被上一轮卡住（turn.agent_busy）或会话被别的进程改过（session.stale）：
             # 杀掉实例、丢掉旧 session，重开一次
@@ -883,13 +885,19 @@ def _run_job(job, agent, files):
                 a.sid = ""
                 # 不删 sid 文件：重开 ACP 时还会 session/load 同一个会话，
                 # 只有 load 真的失败才会新建，避免一遇 stale 就丢记忆。
-                stop = a.prompt_stream(parts, on_chunk, lambda: state["cancel"],
-                                   lambda: state.__setitem__("last_text", time.time()))
+                stop = a.prompt_stream(
+                    parts, on_chunk,
+                    lambda: state["cancel"] or (time.time() - started > 1800),
+                    lambda: state.__setitem__("last_text", time.time()))
             else:
                 raise
         push(force=True)
         if stop == "canceled" or state["cancel"]:
-            http("/api/daemon/event", {"job": jid, "kind": "error", "error": "已中止"}, timeout=30)
+            timed_out = (time.time() - started > 1800) and not state["cancel"]
+            http("/api/daemon/event",
+                 {"job": jid, "kind": "error",
+                  "error": "任务超过 30 分钟，已自动中止" if timed_out else "已中止"},
+                 timeout=30)
         else:
             http("/api/daemon/event", {"job": jid, "kind": "done"}, timeout=30)
     except Exception as e:
