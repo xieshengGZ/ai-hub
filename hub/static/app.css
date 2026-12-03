@@ -591,3 +591,15 @@ html.kb .inpgrab{height:6px;margin-bottom:0}
 @media (max-width:899px){
   .phone{position:fixed;inset:0;height:var(--app-h,100%);max-width:none}
 }
+
+/* 段落级复制 */
+.msg.ai .txt p,.msg.ai .txt pre,.msg.ai .txt blockquote{position:relative}
+.bcopy{position:absolute;top:2px;right:2px;display:inline-flex;align-items:center;justify-content:center;
+  width:22px;height:22px;border:0;border-radius:6px;background:color-mix(in srgb, var(--paper) 82%, transparent);
+  color:var(--faint);cursor:pointer;opacity:0;transition:opacity .15s;padding:0}
+.msg.ai .txt p:hover .bcopy,.msg.ai .txt pre:hover .bcopy,.msg.ai .txt blockquote:hover .bcopy,
+.bcopy:focus-visible{opacity:1}
+.bcopy:hover{color:var(--ink2);background:color-mix(in srgb, var(--ink) 8%, var(--paper))}
+.bcopy.ok{opacity:1;color:var(--teal)}
+@media (hover:none){.bcopy{opacity:.35}}
+[data-theme="dark"] .bcopy{background:#1A212B}

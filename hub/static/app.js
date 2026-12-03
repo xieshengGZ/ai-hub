@@ -100,6 +100,41 @@ function copyMsg(btn){
     navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
   }else fallbackCopy(text, done);
 }
+/* 每个段落/代码块/引用块一个复制按钮：只复制这一段，不带整条回复 */
+function addBlockCopies(txt){
+  txt.querySelectorAll('.bcopy').forEach(b => b.remove());
+  Array.from(txt.children || []).forEach(block => {
+    if(!/^(P|PRE|BLOCKQUOTE)$/.test(block.tagName)) return;
+    if(!(block.innerText || '').trim()) return;
+    const b = document.createElement('button');
+    b.className = 'bcopy';
+    b.type = 'button';
+    b.title = '复制这一段';
+    b.innerHTML = '<svg width="13" height="13"><use href="#i-copy"/></svg>';
+    b.onclick = (e) => { e.stopPropagation(); copyBlock(b); };
+    block.appendChild(b);
+  });
+}
+function copyBlock(btn){
+  const block = btn.parentElement;
+  if(!block) return;
+  const clone = block.cloneNode(true);
+  clone.querySelectorAll('.bcopy').forEach(x => x.remove());
+  const text = (clone.innerText || '').trim();
+  if(!text) return;
+  const done = () => {
+    btn.classList.add('ok');
+    btn.innerHTML = '<svg width="13" height="13"><use href="#i-check"/></svg>';
+    setTimeout(() => {
+      btn.classList.remove('ok');
+      btn.innerHTML = '<svg width="13" height="13"><use href="#i-copy"/></svg>';
+    }, 1200);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => { done(); toast('已复制这一段'); },
+      () => fallbackCopy(text, () => { done(); toast('已复制这一段'); }));
+  }else fallbackCopy(text, () => { done(); toast('已复制这一段'); });
+}
 function fallbackCopy(text, done){
   try{
     const ta = document.createElement('textarea');
@@ -1186,6 +1221,7 @@ function draw(m){
           '<svg width="14" height="14"><use href="#i-copy"/></svg></button>'
         : '');
     }
+    if(canCopy) addBlockCopies(txt); else txt.querySelectorAll('.bcopy').forEach(b => b.remove());
   }
   renderBrief();
   if(window.STICK) box.scrollTop = box.scrollHeight;
