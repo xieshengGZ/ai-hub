@@ -569,7 +569,7 @@ function renderList(){
    只在列表可见时做一次，历史不会随每次打开会话增长。 */
 let LIST_SNAP = false;
 function ensureListSnap(){
-  if(LIST_SNAP || CUR || SCREEN !== 's-list') return;
+  if(IS_IOS || LIST_SNAP || CUR || SCREEN !== 's-list') return;
   try{ history.pushState({list: 1}, '', location.pathname); LIST_SNAP = true; }catch(e){}
 }
 
@@ -747,7 +747,12 @@ async function openAgent(id){
   pendRender();
   obRender();
   loadSkillCache(); loadFileCache();
-  try{ history.pushState({chat: id}, '', '#' + id); }catch(e){}
+  try{
+    // iOS 的右滑是系统返回手势：不压历史，系统就没有上一页可退，
+    // 也就不会露出旧页面快照（“加载中”那一闪）。
+    if(IS_IOS) history.replaceState({chat: id}, '', '#' + id);
+    else history.pushState({chat: id}, '', '#' + id);
+  }catch(e){}
 }
 
 let WIN = 50, HAS_MORE = false, FIRST_ID = 0;
@@ -982,8 +987,8 @@ window.addEventListener('popstate', () => {
       }
       return;
     }
-    // 右滑退出；左滑不再响应
-    if(dx > 72 && Math.abs(dx) > Math.abs(dy) * 1.5){
+    // 左滑退出；从左往右滑不再响应（iOS 会触发系统返回，露出旧页面快照）
+    if(dx < -72 && Math.abs(dx) > Math.abs(dy) * 1.5){
       clearTimers(); closeSlash(); closeAt();
       if(CUR) leaveChat();
     }
