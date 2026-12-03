@@ -569,7 +569,8 @@ function renderList(){
    只在列表可见时做一次，历史不会随每次打开会话增长。 */
 let LIST_SNAP = false;
 function ensureListSnap(){
-  if(IS_IOS || LIST_SNAP || CUR || SCREEN !== 's-list') return;
+  return;   // 不再压列表历史条目；整个应用只保留当前一条历史
+  if(LIST_SNAP || CUR || SCREEN !== 's-list') return;
   try{ history.pushState({list: 1}, '', location.pathname); LIST_SNAP = true; }catch(e){}
 }
 
@@ -748,10 +749,9 @@ async function openAgent(id){
   obRender();
   loadSkillCache(); loadFileCache();
   try{
-    // iOS 的右滑是系统返回手势：不压历史，系统就没有上一页可退，
-    // 也就不会露出旧页面快照（“加载中”那一闪）。
-    if(IS_IOS) history.replaceState({chat: id}, '', '#' + id);
-    else history.pushState({chat: id}, '', '#' + id);
+    // 打开会话不新增历史记录：系统右滑没有“上一页”可退，
+    // 就不会露出旧页面快照（“加载中”那一闪）。iOS / 安卓一致。
+    history.replaceState({chat: id}, '', '#' + id);
   }catch(e){}
 }
 
