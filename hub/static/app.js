@@ -476,8 +476,7 @@ async function boot(){
     renderList();
     show('s-list');
     if(DESK()) placeholder();
-    const h0 = location.hash.replace('#','');
-    if(h0 && AGENTS.some(a => a.id === h0)) openAgent(h0);   // 先用本地数据开屏
+    if(location.hash){ try{ history.replaceState({list: 1}, '', location.pathname); }catch(e){} }
   }
   try{
     const d = await api('api/bootstrap');
@@ -489,8 +488,7 @@ async function boot(){
     if(CUR) return;                       // 会话已按缓存打开，不重开
     show('s-list');
     if(DESK()) placeholder();
-    const h = location.hash.replace('#','');
-    if(h && AGENTS.some(a=>a.id===h)) openAgent(h);
+    if(location.hash){ try{ history.replaceState({list: 1}, '', location.pathname); }catch(e){} }
   }catch(e){ if(e.message !== '401') console.error(e); }
 }
 
@@ -859,13 +857,12 @@ function leaveChat(){
 }
 window.addEventListener('hashchange', () => {
   const h = (location.hash || '').replace('#', '');
-  // 刚通过手势/返回键退出会话：系统手势可能把 #id 又写回来，
-  // 这时不要再 openAgent，否则会闪一下“加载中”。
-  if(Date.now() - JUST_LEFT < 800){
-    if(h){ try{ history.replaceState({list: 1}, '', location.pathname); }catch(e){} }
+  // 会话不走 URL 恢复：系统手势/返回把 #id 写回来时不要再 openAgent，
+  // 否则会闪一下“加载中”。真正的打开只由点击列表触发。
+  if(h){
+    try{ history.replaceState({list: 1}, '', location.pathname); }catch(e){}
     return;
   }
-  if(h && AGENTS.some(a => a.id === h) && (!CUR || CUR.id !== h)){ openAgent(h); return; }
   if(!h && CUR){ back(); }
 });
 window.addEventListener('popstate', () => {
@@ -902,11 +899,13 @@ window.addEventListener('popstate', () => {
 (function(){
   let sx = 0, sy = 0, tracking = false, decided = false, overlay = false;
   const overlayOpen = () => !!(document.getElementById('pv') || document.getElementById('lb'));
+  let fromEdge = false;
   document.addEventListener('touchstart', (e) => {
     if(!e.touches || e.touches.length !== 1) return;
     overlay = overlayOpen();
     if(!overlay && SCREEN !== 's-chat') return;
     const t = e.touches[0];
+    fromEdge = !overlay && t.clientX <= 24;
     const tgt = e.target;
     // 输入框、代码块、可横向滚动的表格里不抢手势
     if(!overlay && tgt && tgt.closest
@@ -926,6 +925,14 @@ window.addEventListener('popstate', () => {
     if(!decided && (Math.abs(dx) > 10 || Math.abs(dy) > 10)){
       decided = true;
       if(!overlay && dy > Math.abs(dx)) tracking = false;
+      // 从最左边起手：在系统手势还没接管前就切回列表，
+      // 避免它先做一次原生返回动画、把会话页闪一下。
+      if(!overlay && fromEdge && dx > 16 && Math.abs(dx) > Math.abs(dy)){
+        tracking = false;
+        clearTimers(); closeSlash(); closeAt();
+        if(CUR) leaveChat();
+        return;
+      }
     }
   }, {passive:true});
   document.addEventListener('touchend', (e) => {
