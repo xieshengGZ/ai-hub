@@ -874,9 +874,6 @@ async function refreshChat(){
 function back(){
   clearTimers();
   closeSlash(); closeAt();
-  if(history.state && history.state.chat){
-    try{ history.back(); return; }catch(e){}
-  }
   leaveChat();
 }
 let JUST_LEFT = 0;
@@ -899,6 +896,8 @@ window.addEventListener('hashchange', () => {
   // 会话不走 URL 恢复：系统手势/返回把 #id 写回来时不要再 openAgent，
   // 否则会闪一下“加载中”。真正的打开只由点击列表触发。
   if(h){
+    // 系统返回被 popstate 拦下后会把当前会话的 hash 推回去，别把它清掉
+    if(SCREEN === 's-chat' && CUR && h === CUR.id) return;
     try{ history.replaceState({list: 1}, '', location.pathname); }catch(e){}
     return;
   }
@@ -911,6 +910,13 @@ window.addEventListener('popstate', () => {
   if(document.getElementById('pv')){ closePreview(true); return; }
   if(SCREEN === 's-chat' || SCREEN === 's-new'){
     if(SCREEN === 's-new'){ show(CUR ? 's-chat' : 's-list'); return; }
+    // 右滑/系统返回：把当前会话的历史条目推回去，留在会话里。
+    // 退出只走左滑或左上角按钮，避免系统手势把会话带走。
+    if(CUR){
+      try{ history.pushState({chat: CUR.id}, '', '#' + CUR.id); }catch(e){}
+      clog('pop-swallow', {id: CUR.id});
+      return;
+    }
     leaveChat();
   }
 });
