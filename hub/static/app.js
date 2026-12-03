@@ -837,7 +837,10 @@ function leaveChat(){
   CUR = null;
   try{ history.replaceState(null,'', location.pathname); }catch(e){}
   if(DESK()){ placeholder(); return; }
-  show('s-list'); boot();
+  // 先立刻切回列表（列表 DOM 还在），再后台刷新；
+  // 不走 boot()，避免清缓存 + 重新拉 bootstrap 造成的停顿和“加载中”。
+  show('s-list');
+  refreshList();
 }
 window.addEventListener('hashchange', () => {
   const h = (location.hash || '').replace('#', '');
