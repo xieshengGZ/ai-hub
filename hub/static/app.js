@@ -992,9 +992,8 @@ window.addEventListener('popstate', () => {
       }
       return;
     }
-    // 左右任一方向、水平为主就退出会话，且不经过 history.back()，
-    // 免得 iOS 把整个页面退出去重载。
-    if(Math.abs(dx) > 72 && Math.abs(dx) > Math.abs(dy) * 1.5){
+    // 只保留右滑退出；左滑不再响应
+    if(dx > 72 && Math.abs(dx) > Math.abs(dy) * 1.5){
       clearTimers(); closeSlash(); closeAt();
       if(CUR) leaveChat();
     }
