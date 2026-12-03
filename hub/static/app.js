@@ -844,10 +844,12 @@ function back(){
   }
   leaveChat();
 }
+let JUST_LEFT = 0;
 function leaveChat(){
   clearTimers();
   CHAT_GEN++;
   CUR = null;
+  JUST_LEFT = Date.now();
   try{ history.replaceState(null,'', location.pathname); }catch(e){}
   if(DESK()){ placeholder(); return; }
   // 先立刻切回列表（列表 DOM 还在），再后台刷新；
@@ -857,6 +859,12 @@ function leaveChat(){
 }
 window.addEventListener('hashchange', () => {
   const h = (location.hash || '').replace('#', '');
+  // 刚通过手势/返回键退出会话：系统手势可能把 #id 又写回来，
+  // 这时不要再 openAgent，否则会闪一下“加载中”。
+  if(Date.now() - JUST_LEFT < 800){
+    if(h){ try{ history.replaceState({list: 1}, '', location.pathname); }catch(e){} }
+    return;
+  }
   if(h && AGENTS.some(a => a.id === h) && (!CUR || CUR.id !== h)){ openAgent(h); return; }
   if(!h && CUR){ back(); }
 });
