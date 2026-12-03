@@ -965,15 +965,6 @@ window.addEventListener('popstate', () => {
     if(!decided && (Math.abs(dx) > 10 || Math.abs(dy) > 10)){
       decided = true;
       if(!overlay && dy > Math.abs(dx)) tracking = false;
-      // 从最左边起手：在系统手势还没接管前就切回列表，
-      // 避免它先做一次原生返回动画、把会话页闪一下。
-      if(!overlay && fromEdge && dx > 16 && Math.abs(dx) > Math.abs(dy)){
-        clog('edge-leave', {dx: Math.round(dx)});
-        tracking = false;
-        clearTimers(); closeSlash(); closeAt();
-        if(CUR) leaveChat();
-        return;
-      }
     }
   }, {passive:true});
   document.addEventListener('touchend', (e) => {
@@ -992,8 +983,8 @@ window.addEventListener('popstate', () => {
       }
       return;
     }
-    // 只保留右滑退出；左滑不再响应
-    if(dx > 72 && Math.abs(dx) > Math.abs(dy) * 1.5){
+    // 只保留左滑退出；右滑会触发系统返回手势，不再响应
+    if(dx < -72 && Math.abs(dx) > Math.abs(dy) * 1.5){
       clearTimers(); closeSlash(); closeAt();
       if(CUR) leaveChat();
     }
