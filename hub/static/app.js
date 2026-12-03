@@ -230,6 +230,7 @@ function show(id){
   if(DESK() && !CUR && id !== 's-new' && id !== 's-login') placeholder();
   if(id === 's-new' && SCREEN !== 's-new'){ try{ history.pushState({neu: 1}, '', '#new'); }catch(e){} }
   SCREEN = id;
+  if(id === 's-list' && !CUR) ensureListSnap();
   syncTabIndex(id);
   if(id === 's-login') nxBootRun();
 }
@@ -563,6 +564,15 @@ function renderList(){
   }
 }
 
+/* 列表可见且还没有“列表条目”时，再压一条，快照就是已加载的列表。
+   这样系统返回手势退回来看到的是列表，而不是启动时那张空页。
+   只在列表可见时做一次，历史不会随每次打开会话增长。 */
+let LIST_SNAP = false;
+function ensureListSnap(){
+  if(LIST_SNAP || CUR || SCREEN !== 's-list') return;
+  try{ history.pushState({list: 1}, '', location.pathname); LIST_SNAP = true; }catch(e){}
+}
+
 let LAST_LIST_FETCH = 0;
 async function refreshList(){
   try{
@@ -881,6 +891,7 @@ function leaveChat(){
   // 先立刻切回列表（列表 DOM 还在），再后台刷新；
   // 不走 boot()，避免清缓存 + 重新拉 bootstrap 造成的停顿和“加载中”。
   show('s-list');
+  ensureListSnap();
   refreshListLazy();
 }
 window.addEventListener('hashchange', () => {

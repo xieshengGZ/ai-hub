@@ -891,14 +891,6 @@ class Handler(BaseHTTPRequestHandler):
                     raise Api(409, "这台主机上还有 %d 个 agent" % n)
                 run("DELETE FROM hosts WHERE name=?", (name,))
                 return self._json({"ok": True})
-            if p == "/api/clientlog":
-                d = self._body()
-                try:
-                    with open(os.path.join(DATA, "clientlog.jsonl"), "a", encoding="utf-8") as f_:
-                        f_.write(json.dumps({"ts": now(), "d": d}, ensure_ascii=False)[:30000] + "\n")
-                except OSError:
-                    pass
-                return self._json({"ok": True})
             if p == "/api/events":
                 if not self._authed():
                     return
@@ -1466,6 +1458,14 @@ class Handler(BaseHTTPRequestHandler):
                                    "bytes": len(raw), "daily": (obj.get("daily") or [{}])[0].get("requests")})
             if p != "/api/host/claim" and not self._authed():
                 return
+            if p == "/api/clientlog":
+                d = self._body()
+                try:
+                    with open(os.path.join(DATA, "clientlog.jsonl"), "a", encoding="utf-8") as f_:
+                        f_.write(json.dumps({"ts": now(), "d": d}, ensure_ascii=False)[:30000] + "\n")
+                except OSError:
+                    pass
+                return self._json({"ok": True})
             if p == "/api/send":
                 d = self._body()
                 return self._json(session_send(d.get("agent", ""), d.get("text", ""), d.get("mode", "full")))
