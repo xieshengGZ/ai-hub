@@ -910,13 +910,6 @@ window.addEventListener('popstate', () => {
   if(document.getElementById('pv')){ closePreview(true); return; }
   if(SCREEN === 's-chat' || SCREEN === 's-new'){
     if(SCREEN === 's-new'){ show(CUR ? 's-chat' : 's-list'); return; }
-    // 右滑/系统返回：把当前会话的历史条目推回去，留在会话里。
-    // 退出只走左滑或左上角按钮，避免系统手势把会话带走。
-    if(CUR){
-      try{ history.pushState({chat: CUR.id}, '', '#' + CUR.id); }catch(e){}
-      clog('pop-swallow', {id: CUR.id});
-      return;
-    }
     leaveChat();
   }
 });
@@ -989,8 +982,8 @@ window.addEventListener('popstate', () => {
       }
       return;
     }
-    // 只保留左滑退出；右滑会触发系统返回手势，不再响应
-    if(dx < -72 && Math.abs(dx) > Math.abs(dy) * 1.5){
+    // 右滑退出；左滑不再响应
+    if(dx > 72 && Math.abs(dx) > Math.abs(dy) * 1.5){
       clearTimers(); closeSlash(); closeAt();
       if(CUR) leaveChat();
     }
