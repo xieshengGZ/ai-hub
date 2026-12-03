@@ -3,6 +3,32 @@ let AGENTS = [], CUR = null, LAST_ID = 0, JOB = null, MODE = localStorage.getIte
 let POLL = null, STAGED = [], RENDERED = new Set();
 let CHAT_GEN = 0;   // 切换会话即递增；迟到的响应据此丢弃，避免画进别的会话
 
+/* 导航诊断：只记导航/open/leave 和 chatSub 变化，3 秒批量上报 */
+let CLOG = [];
+function clog(ev, extra){
+  try{ CLOG.push(Object.assign({t: Date.now(), ev}, extra || {})); if(CLOG.length > 80) CLOG.shift(); }catch(e){}
+}
+function clogFlush(){
+  if(!CLOG.length) return;
+  const body = JSON.stringify({ua: navigator.userAgent, href: location.href, events: CLOG.splice(0)});
+  try{
+    fetch('api/clientlog', {method:'POST', headers:{'Content-Type':'application/json'},
+      body, keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+setInterval(clogFlush, 3000);
+window.addEventListener('pagehide', clogFlush);
+window.addEventListener('pageshow', e => clog('pageshow', {persisted: e.persisted, hash: location.hash}));
+window.addEventListener('popstate', e => clog('popstate', {state: history.state, hash: location.hash, screen: (typeof SCREEN!=='undefined'?SCREEN:'')}));
+window.addEventListener('hashchange', () => clog('hashchange', {hash: location.hash, screen: (typeof SCREEN!=='undefined'?SCREEN:'')}));
+document.addEventListener('DOMContentLoaded', () => {
+  const sub = document.getElementById('chatSub');
+  if(sub && window.MutationObserver){
+    new MutationObserver(() => clog('chatSub', {text: (sub.textContent || '').slice(0, 40), screen: SCREEN}))
+      .observe(sub, {childList:true, characterData:true, subtree:true});
+  }
+});
+
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 /* ---------- 本地发件箱：任务在跑时，消息只留在前端 ---------- */
@@ -664,6 +690,7 @@ async function openAgent(id){
     return;
   }
   CHAT_GEN++;
+  clog('open', {id: id, from: location.hash});
   const gen = CHAT_GEN;
   clearTimers();
   CUR = known;
@@ -848,6 +875,7 @@ function leaveChat(){
   CHAT_GEN++;
   CUR = null;
   JUST_LEFT = Date.now();
+  clog('leave');
   try{ history.replaceState(null,'', location.pathname); }catch(e){}
   if(DESK()){ placeholder(); return; }
   // 先立刻切回列表（列表 DOM 还在），再后台刷新；
@@ -906,6 +934,7 @@ window.addEventListener('popstate', () => {
     if(!overlay && SCREEN !== 's-chat') return;
     const t = e.touches[0];
     fromEdge = !overlay && t.clientX <= 24;
+    if(fromEdge) clog('edge-start', {x: t.clientX});
     const tgt = e.target;
     // 输入框、代码块、可横向滚动的表格里不抢手势
     if(!overlay && tgt && tgt.closest
@@ -928,6 +957,7 @@ window.addEventListener('popstate', () => {
       // 从最左边起手：在系统手势还没接管前就切回列表，
       // 避免它先做一次原生返回动画、把会话页闪一下。
       if(!overlay && fromEdge && dx > 16 && Math.abs(dx) > Math.abs(dy)){
+        clog('edge-leave', {dx: Math.round(dx)});
         tracking = false;
         clearTimers(); closeSlash(); closeAt();
         if(CUR) leaveChat();
