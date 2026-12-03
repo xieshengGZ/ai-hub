@@ -569,8 +569,7 @@ function renderList(){
    只在列表可见时做一次，历史不会随每次打开会话增长。 */
 let LIST_SNAP = false;
 function ensureListSnap(){
-  return;   // 不再压列表历史条目；整个应用只保留当前一条历史
-  if(LIST_SNAP || CUR || SCREEN !== 's-list') return;
+  if(IS_IOS || LIST_SNAP || CUR || SCREEN !== 's-list') return;
   try{ history.pushState({list: 1}, '', location.pathname); LIST_SNAP = true; }catch(e){}
 }
 
@@ -749,9 +748,10 @@ async function openAgent(id){
   obRender();
   loadSkillCache(); loadFileCache();
   try{
-    // 打开会话不新增历史记录：系统右滑没有“上一页”可退，
-    // 就不会露出旧页面快照（“加载中”那一闪）。iOS / 安卓一致。
-    history.replaceState({chat: id}, '', '#' + id);
+    // iOS：不压历史，系统右滑没有上一页可退，避免旧快照闪一下。
+    // 安卓：必须留一条，右侧边缘左滑是系统返回，没条目会直接退出应用。
+    if(IS_IOS) history.replaceState({chat: id}, '', '#' + id);
+    else history.pushState({chat: id}, '', '#' + id);
   }catch(e){}
 }
 
@@ -879,6 +879,11 @@ async function refreshChat(){
 function back(){
   clearTimers();
   closeSlash(); closeAt();
+  // 安卓：有会话历史条目就用 history.back() 消费掉，
+  // 否则系统返回（右侧边缘向左滑）在只有一条历史时会直接退出应用。
+  if(!IS_IOS && history.state && history.state.chat){
+    try{ history.back(); return; }catch(e){}
+  }
   leaveChat();
 }
 let JUST_LEFT = 0;
@@ -989,8 +994,7 @@ window.addEventListener('popstate', () => {
     }
     // 左滑退出；从左往右滑不再响应（iOS 会触发系统返回，露出旧页面快照）
     if(dx < -72 && Math.abs(dx) > Math.abs(dy) * 1.5){
-      clearTimers(); closeSlash(); closeAt();
-      if(CUR) leaveChat();
+      if(CUR) back();
     }
   }, {passive:true});
 })();
