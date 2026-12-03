@@ -533,9 +533,11 @@ function renderList(){
   paintSideFoot();
 }
 
+let LAST_LIST_FETCH = 0;
 async function refreshList(){
   try{
     const d = await api('api/bootstrap');
+    LAST_LIST_FETCH = Date.now();
     AGENTS = d.agents || [];
     if(CUR){                       // 列表是全量重建的，CUR 要跟着换新对象，否则字段是旧的
       const fresh = AGENTS.find(a => a.id === CUR.id);
@@ -543,6 +545,11 @@ async function refreshList(){
     }
     renderList();
   }catch(e){}
+}
+
+function refreshListLazy(){
+  if(Date.now() - LAST_LIST_FETCH < 30000) return;
+  refreshList();
 }
 
 /* 刷新：先查版本，有新版就清掉缓存再重载 */
@@ -590,7 +597,7 @@ function startEvents(){
     const rev = parseInt(e.data, 10);
     if(isNaN(rev) || rev === LAST_REV) return;
     LAST_REV = rev;
-    if(!$('s-list').classList.contains('hide') || DESK()) refreshList();
+    if(!$('s-list').classList.contains('hide') || DESK()) refreshListLazy();
     if(CUR && !$('s-chat').classList.contains('hide')) pull(false).catch(err => {
       if(String(err.message).indexOf('没有这个 agent') >= 0) back();
     });
@@ -601,7 +608,7 @@ function startEvents(){
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState === 'visible'){ checkUpdate(false); pendSweep(); if(CUR) pendRender(); }
   if(document.hidden) return;
-  if(!$('s-list').classList.contains('hide')) refreshList();
+  if(!$('s-list').classList.contains('hide')) refreshListLazy();
   if(CUR && !$('s-chat').classList.contains('hide')) pull(false).catch(()=>{});
 });
 
@@ -840,7 +847,7 @@ function leaveChat(){
   // 先立刻切回列表（列表 DOM 还在），再后台刷新；
   // 不走 boot()，避免清缓存 + 重新拉 bootstrap 造成的停顿和“加载中”。
   show('s-list');
-  refreshList();
+  refreshListLazy();
 }
 window.addEventListener('hashchange', () => {
   const h = (location.hash || '').replace('#', '');
