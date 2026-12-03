@@ -531,6 +531,12 @@ function renderList(){
   });
   $('agentList').innerHTML = html || '<div class="hint">还没有 agent，先在中枢里创建。</div>';
   paintSideFoot();
+  // iOS 的边缘返回手势会退回到上一条历史记录并显示它的快照。
+  // 列表渲染完成后把当前条目标记成 list，让快照对应"已加载的列表"，
+  // 而不是启动时那张还没数据的白页。
+  if(!CUR){
+    try{ history.replaceState({list: 1}, '', location.pathname); }catch(e){}
+  }
 }
 
 let LAST_LIST_FETCH = 0;
