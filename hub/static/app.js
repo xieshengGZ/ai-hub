@@ -147,7 +147,7 @@ function fallbackCopy(text, done){
 /* ---------- 字号 ---------- */
 function fsPref(){ return localStorage.getItem('fs') || 'm'; }
 function applyFont(){
-  const map = { s: '14px', m: '15.5px', l: '17.5px', xl: '19.5px' };
+  const map = { s: '15px', m: '16.5px', l: '18.5px', xl: '20.5px' };
   const p = fsPref();
   document.documentElement.style.setProperty('--fs-chat', map[p] || map.m);
   const el = document.getElementById('fsLabel');

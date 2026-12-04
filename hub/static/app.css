@@ -39,7 +39,7 @@ svg{display:block}
 .name{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag{font-size:11px;color:var(--teal);background:var(--teal-soft);border-radius:4px;padding:1px 5px;flex:none;font-weight:500}
 .time{font-size:12px;color:var(--faint);margin-left:auto;flex:none;font-variant-numeric:tabular-nums}
-.last{font-size:13.5px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.last{font-size:14px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .unread{min-width:18px;height:18px;border-radius:9px;background:var(--teal);color:#fff;font-size:11px;
   display:flex;align-items:center;justify-content:center;padding:0 5px;margin-left:8px;flex:none;align-self:center}
 .grouphd{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--faint);letter-spacing:.08em;
