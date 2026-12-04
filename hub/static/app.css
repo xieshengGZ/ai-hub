@@ -613,3 +613,9 @@ html.kb .inpgrab{height:6px;margin-bottom:0}
 .grp .grouphd .gedit:hover{color:var(--teal)}
 #grpList .item input[type="checkbox"]{width:17px;height:17px;margin-right:10px;accent-color:var(--teal);flex:none}
 #grpList .item{cursor:pointer}
+
+#voiceHint{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);max-width:80vw;
+  background:#14181A;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;
+  z-index:9999;display:none;box-shadow:0 6px 20px rgba(0,0,0,.24);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+#voiceHint.on{display:block}
