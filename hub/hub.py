@@ -131,6 +131,8 @@ def init():
           id TEXT PRIMARY KEY, name TEXT, size INTEGER, mime TEXT, agent TEXT,
           kind TEXT, path TEXT, ts REAL, msg INTEGER, stored TEXT);
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+        CREATE TABLE IF NOT EXISTS groups(
+          id TEXT PRIMARY KEY, name TEXT, sort REAL DEFAULT 0, created REAL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS sessions(
           sid TEXT PRIMARY KEY, created REAL, last_seen REAL, expires REAL, ua TEXT);
         CREATE TABLE IF NOT EXISTS auth(
@@ -167,7 +169,7 @@ def init():
         CREATE INDEX IF NOT EXISTS ix_job_status ON jobs(status);
         """)
         for col in ("managed_by TEXT", "deleted INTEGER DEFAULT 0", "pinned REAL DEFAULT 0",
-                    "workdir TEXT DEFAULT ''", "cwd_eff TEXT", "think TEXT DEFAULT ''"):
+                    "workdir TEXT DEFAULT ''", "cwd_eff TEXT", "think TEXT DEFAULT ''", "group_id TEXT DEFAULT ''"):
             try:
                 c.execute("ALTER TABLE agents ADD COLUMN %s" % col)
             except Exception:
@@ -440,7 +442,7 @@ def install_token_check(handler):
 def bootstrap():
     ags = rows("""SELECT agents.id,agents.name,agents.host,agents.monogram,agents.status,agents.seen,
                          agents.always_on,agents.managed_by,agents.cwd,agents.model,agents.pinned,
-                         agents.workdir, agents.cwd_eff, agents.think,
+                         agents.workdir, agents.cwd_eff, agents.think, agents.group_id,
                          (SELECT COALESCE(NULLIF(label,''), name) FROM hosts WHERE hosts.name=agents.host) AS host_label,
                          (SELECT COUNT(*) FROM agents x WHERE x.managed_by=agents.id AND x.deleted=0) AS team
                   FROM agents WHERE deleted=0
@@ -463,10 +465,12 @@ def bootstrap():
             "workdir": a.get("workdir") or "",
             "host_label": a.get("host_label") or a.get("host"),
             "think": a.get("think") or "",
+            "group_id": a.get("group_id") or "",
             "model": a.get("model") or "",
             "team": a.get("team") or 0,
         })
-    return {"agents": out, "now": now()}
+    return {"agents": out, "now": now(),
+            "groups": rows("SELECT id,name,sort FROM groups ORDER BY sort,id")}
 
 
 def session_get(agent, after=0, before=0, limit=0):
@@ -1682,6 +1686,44 @@ class Handler(BaseHTTPRequestHandler):
                     (aid_, "restart", "", now(), ag_.get("host") or ""))
                 bump()
                 return self._json({"ok": True})
+            if p == "/api/group/create":
+                d = self._body()
+                name = (d.get("name") or "").strip()
+                if not name:
+                    raise Api(400, "分组要有个名字")
+                if len(name) > 24:
+                    raise Api(400, "分组名最多 24 个字")
+                gid = "g%d" % int(now() * 1000)
+                sort = (one("SELECT COALESCE(MAX(sort),0)+1 n FROM groups") or {}).get("n", 1)
+                run("INSERT INTO groups(id,name,sort,created) VALUES(?,?,?,?)",
+                    (gid, name, sort, now()))
+                bump(); return self._json({"ok": True, "id": gid})
+            if p == "/api/group/rename":
+                d = self._body()
+                gid = (d.get("id") or "").strip()
+                name = (d.get("name") or "").strip()
+                if not gid or not name:
+                    raise Api(400, "要分组和名字")
+                run("UPDATE groups SET name=? WHERE id=?", (name[:24], gid))
+                bump(); return self._json({"ok": True})
+            if p == "/api/group/delete":
+                d = self._body()
+                gid = (d.get("id") or "").strip()
+                run("UPDATE agents SET group_id='' WHERE group_id=?", (gid,))
+                run("DELETE FROM groups WHERE id=?", (gid,))
+                bump(); return self._json({"ok": True})
+            if p == "/api/group/members":
+                d = self._body()
+                gid = (d.get("id") or "").strip()
+                if not one("SELECT id FROM groups WHERE id=?", (gid,)):
+                    raise Api(404, "没有这个分组")
+                ids = [x for x in (d.get("agents") or []) if isinstance(x, str)]
+                with DB_LOCK, db() as c:
+                    c.execute("UPDATE agents SET group_id='' WHERE group_id=?", (gid,))
+                    for aid in ids:
+                        c.execute("UPDATE agents SET group_id=? WHERE id=? AND deleted=0", (gid, aid))
+                    c.commit()
+                bump(); return self._json({"ok": True, "count": len(ids)})
             if p == "/api/agent/create":
                 d = self._body()
                 name = (d.get("name") or "").strip()

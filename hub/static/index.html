@@ -10,7 +10,7 @@
 <link rel="shortcut icon" href="icon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="app.css?v=79">
+<link rel="stylesheet" href="app.css?v=80">
 <script>
 (function(){
   try{
@@ -205,10 +205,24 @@
     <button class="item" onclick="openSheet('sec')"><span class="nm">安全 / 两步验证</span><span class="r" id="secLabel"></span></button>
     <button class="item" onclick="openSheet('models')"><span class="nm">模型配置</span><span class="r" id="modelCount"></span></button>
     <button class="item" onclick="openSheet('host')"><span class="nm">主机</span><span class="r" id="hostCount"></span></button>
+    <button class="item" onclick="createGroup()"><span class="nm">新建分组</span><span class="r">把 agent 收进一组</span></button>
     <button class="item" onclick="openSheet('arch')"><span class="nm">已删除的 agent</span><span class="r" id="archCount"></span></button>
     <button class="item" onclick="closeSheet();hardReload()"><span class="nm">刷新</span><span class="r" id="verLabel"></span></button>
     <button class="item" onclick="logout()"><span class="nm">退出登录</span></button>
     <div class="hint">企业 AI 中枢 · v1</div>
+  </div>
+
+  <!-- 分组编辑 -->
+  <div class="sheet" id="sheet-group">
+    <div class="grab"></div>
+    <div class="sh"><b id="grpTitle">分组</b><button class="x" onclick="closeSheet()"><svg width="20" height="20"><use href="#i-close"/></svg></button></div>
+    <div class="hint" id="grpHint">勾选要放进这个分组的 agent</div>
+    <div id="grpList"></div>
+    <div style="padding:8px 16px 14px;display:flex;gap:8px">
+      <button class="pick" style="flex:1" onclick="saveGroup()">保存</button>
+      <button class="pick" style="flex:none;padding:10px 14px" onclick="renameGroup()">改名</button>
+      <button class="pick" style="flex:none;padding:10px 14px" onclick="deleteGroup()">删除</button>
+    </div>
   </div>
 
   <!-- 新建 agent -->
@@ -307,6 +321,6 @@
 
 
 </div>
-<script src="app.js?v=187"></script>
+<script src="app.js?v=189"></script>
 </body>
 </html>

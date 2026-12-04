@@ -1,5 +1,5 @@
 /* AI 中枢 · 前端 */
-let AGENTS = [], CUR = null, LAST_ID = 0, JOB = null, MODE = localStorage.getItem('mode') || 'full';
+let AGENTS = [], GROUPS = [], CUR = null, LAST_ID = 0, JOB = null, MODE = localStorage.getItem('mode') || 'full';
 let POLL = null, STAGED = [], RENDERED = new Set();
 let CHAT_GEN = 0;   // 切换会话即递增；迟到的响应据此丢弃，避免画进别的会话
 
@@ -543,6 +543,7 @@ async function boot(){
   try{
     const d = await api('api/bootstrap');
     AGENTS = d.agents || [];
+    GROUPS = d.groups || [];
     cacheSet('agents:' + CACHE_SCHEMA, AGENTS);
     if(CUR){ const fresh = AGENTS.find(a => a.id === CUR.id); if(fresh) CUR = fresh; }
     renderList();
@@ -592,42 +593,30 @@ function renderList(){
       ${a.unread ? `<span class="unread">${a.unread}</span>` : ''}
     </div>`;
   };
-  const pinned = AGENTS.filter(a => a.pinned).sort((x, y) => y.pinned - x.pinned);
-  const byId = {};
-  AGENTS.forEach(a => { byId[a.id] = a; });
+  const pinned = AGENTS.filter(a => a.pinned && !a.group_id).sort((x, y) => y.pinned - x.pinned);
 
-  // 团队：managed_by 指向主 agent 的，收进「<主 agent> 团队」一组
-  const teams = {};
-  AGENTS.filter(a => !a.pinned && a.managed_by).forEach(a => {
-    (teams[a.managed_by] = teams[a.managed_by] || []).push(a);
-  });
-  const teamCommanderIds = new Set(Object.keys(teams));
-
-  // 其余按主机分组
+  // 其余按主机分组；进了用户分组的 agent 不再出现在主机组
   const hosts = {};
-  AGENTS.filter(a => !a.pinned && !a.managed_by && !teamCommanderIds.has(a.id)).forEach(a => {
+  AGENTS.filter(a => !a.pinned && !a.group_id).forEach(a => {
     const hk = a.host_label || a.host; (hosts[hk] = hosts[hk] || []).push(a);
   });
 
-  const grp = (key, title, rows, foldedDefault) => {
+  const grp = (key, title, rows, foldedDefault, editGid) => {
     const folded = (key in FOLDED) ? !!FOLDED[key] : !!foldedDefault;
+    const edit = editGid ? `<span class="gedit" title="管理分组" onclick="event.stopPropagation();openGroupEdit('${escAttr(editGid)}')">✎</span>` : '';
     return `<div class="grp${folded ? ' fold' : ''}" data-g="${escAttr(key)}">` +
       `<div class="grouphd gclick" onclick="toggleGrp(this)">` +
-      `<span class="car">▾</span><span>${esc(title)}</span><span class="gcnt">${rows.length}</span></div>` +
+      `<span class="car">▾</span><span>${esc(title)}</span>${edit}<span class="gcnt">${rows.length}</span></div>` +
       rows.join('') + '</div>';
   };
 
   let html = '';
   if(pinned.length) html += '<div class="grouphd">置顶</div>' + pinned.map(row).join('');
 
-  Object.keys(teams).forEach(cid => {
-    const cmd = byId[cid];
-    const members = teams[cid];
-    const rows = [];
-    if(cmd && !cmd.pinned) rows.push(row(cmd));
-    rows.push(...members.map(row));
-    const title = (cmd ? cmd.name : cid) + ' 团队';
-    html += grp('team:' + cid, title, rows, true);
+  // 用户自建分组（所有 agent 都可以加入，包括置顶的）
+  GROUPS.forEach(g => {
+    const rows = AGENTS.filter(a => a.group_id === g.id);
+    html += grp('group:' + g.id, g.name, rows.map(row), false, g.id);
   });
 
   Object.keys(hosts).forEach(h => {
@@ -650,6 +639,60 @@ let LIST_SNAP = false;
 function ensureListSnap(){
   if(IS_IOS || LIST_SNAP || CUR || SCREEN !== 's-list') return;
   try{ history.pushState({list: 1}, '', location.pathname); LIST_SNAP = true; }catch(e){}
+}
+
+let GRP_EDIT = null;
+async function createGroup(){
+  const name = prompt('分组名字（最多 24 个字）');
+  if(!name || !name.trim()) return;
+  try{
+    const d = await api('api/group/create', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name: name.trim()})});
+    closeSheet();
+    await refreshList();
+    openGroupEdit(d.id);
+  }catch(e){ toast('创建失败：' + e.message); }
+}
+function openGroupEdit(gid){
+  const g = GROUPS.find(x => x.id === gid);
+  if(!g) return;
+  GRP_EDIT = g;
+  $('grpTitle').textContent = g.name;
+  const rows = AGENTS.map(a =>
+    `<label class="item"><input type="checkbox" data-aid="${escAttr(a.id)}" ${a.group_id === gid ? 'checked' : ''}>` +
+    `<span class="nm">${esc(a.name)}</span><span class="r">${esc(a.host_label || a.host)}</span></label>`).join('');
+  $('grpList').innerHTML = rows || '<div class="hint">还没有可加入的 agent</div>';
+  openSheet('group');
+}
+async function saveGroup(){
+  if(!GRP_EDIT) return;
+  const ids = [...document.querySelectorAll('#grpList input:checked')].map(x => x.dataset.aid);
+  try{
+    await api('api/group/members', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id: GRP_EDIT.id, agents: ids})});
+    toast('分组已保存'); closeSheet(); await refreshList();
+  }catch(e){ toast('保存失败：' + e.message); }
+}
+async function renameGroup(){
+  if(!GRP_EDIT) return;
+  const name = prompt('新的分组名', GRP_EDIT.name);
+  if(!name || !name.trim()) return;
+  try{
+    await api('api/group/rename', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id: GRP_EDIT.id, name: name.trim()})});
+    GRP_EDIT.name = name.trim();
+    $('grpTitle').textContent = GRP_EDIT.name;
+    await refreshList(); toast('已改名');
+  }catch(e){ toast('改名失败：' + e.message); }
+}
+async function deleteGroup(){
+  if(!GRP_EDIT) return;
+  if(!confirm('删除分组「' + GRP_EDIT.name + '」？agent 不会被删除，只是不再属于这个分组。')) return;
+  try{
+    await api('api/group/delete', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id: GRP_EDIT.id})});
+    toast('分组已删除'); closeSheet(); await refreshList();
+  }catch(e){ toast('删除失败：' + e.message); }
 }
 
 let LAST_LIST_FETCH = 0;
