@@ -2658,108 +2658,12 @@ function closeSheet(fromHistory){
   const el = document.getElementById('verLine');
   if(el) el.textContent = '版本 ' + (m ? 'v' + m[1] : '?');
 })();
-/* ---------- 长按输入框：语音转文字 ---------- */
-let VOICE = null, VOICE_TIMER = null, VOICE_FINAL = '';
-function voiceHint(show, text){
-  let d = document.getElementById('voiceHint');
-  if(!d){
-    d = document.createElement('div');
-    d.id = 'voiceHint';
-    document.body.appendChild(d);
-  }
-  d.textContent = text || '正在听…';
-  d.classList.toggle('on', !!show);
-}
-function voiceSupported(){
-  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-}
-function insertVoiceText(t){
-  const el = $('inp');
-  if(!el || !t) return;
-  el.focus();
-  const sel = window.getSelection();
-  let done = false;
-  if(sel && sel.rangeCount && el.contains(sel.anchorNode)){
-    try{
-      const r = sel.getRangeAt(0);
-      r.deleteContents();
-      r.insertNode(document.createTextNode(t));
-      r.collapse(false);
-      sel.removeAllRanges(); sel.addRange(r);
-      done = true;
-    }catch(e){}
-  }
-  if(!done) el.textContent = (el.textContent || '') + t;
-  el.classList.remove('is-empty');
-  inpGrow(); paintSendBtn(); inpCaretIntoView();
-}
-function startVoice(){
-  if(!voiceSupported()){ toast('这个浏览器不支持语音输入，用键盘上的麦克风'); return; }
-  if(VOICE) return;
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const r = new SR();
-  r.lang = 'zh-CN';
-  r.interimResults = true;
-  r.continuous = false;
-  VOICE_FINAL = '';
-  r.onresult = (e) => {
-    let interim = '';
-    for(let i = e.resultIndex; i < e.results.length; i++){
-      const t = e.results[i][0].transcript;
-      if(e.results[i].isFinal) VOICE_FINAL += t;
-      else interim += t;
-    }
-    voiceHint(true, '正在听：' + (VOICE_FINAL + interim).slice(-30));
-  };
-  r.onerror = (e) => {
-    const m = e && e.error ? e.error : 'unknown';
-    toast(m === 'not-allowed' ? '没有麦克风权限' : ('语音输入失败：' + m));
-    voiceHint(false);
-    VOICE = null;
-  };
-  r.onend = () => {
-    voiceHint(false);
-    VOICE = null;
-    const t = (VOICE_FINAL || '').trim();
-    if(t) insertVoiceText(t);
-    VOICE_FINAL = '';
-  };
-  VOICE = r;
-  try{ r.start(); voiceHint(true, '正在听… 松开结束'); }
-  catch(e){ VOICE = null; voiceHint(false); toast('语音输入启动失败'); }
-}
-function stopVoice(){
-  if(!VOICE) return;
-  try{ VOICE.stop(); }catch(e){}
-}
-
 function bindInput(){
   const ta = $('inp');
   ta.classList.add('is-empty');
   // 点输入栏的空白处也聚焦到输入框
   const field = ta.closest('.field');
   if(field) field.addEventListener('click', (e) => { if(!e.target.closest('#inp')) ta.focus(); });
-  // 长按说话；移动超过 10px 视为滚动/选字，取消
-  ta.addEventListener('touchstart', (e) => {
-    if(e.touches.length !== 1 || VOICE) return;
-    const t = e.touches[0];
-    ta._vx = t.clientX; ta._vy = t.clientY;
-    clearTimeout(VOICE_TIMER);
-    VOICE_TIMER = setTimeout(() => { VOICE_TIMER = null; startVoice(); }, 450);
-  }, {passive:true});
-  ta.addEventListener('touchmove', (e) => {
-    const t = e.touches && e.touches[0]; if(!t) return;
-    if(VOICE_TIMER && (Math.abs(t.clientX - ta._vx) > 10 || Math.abs(t.clientY - ta._vy) > 10)){
-      clearTimeout(VOICE_TIMER); VOICE_TIMER = null;
-    }
-    if(VOICE && (Math.abs(t.clientX - ta._vx) > 24 || Math.abs(t.clientY - ta._vy) > 24)) stopVoice();
-  }, {passive:true});
-  const endPress = () => {
-    if(VOICE_TIMER){ clearTimeout(VOICE_TIMER); VOICE_TIMER = null; }
-    if(VOICE) stopVoice();
-  };
-  ta.addEventListener('touchend', endPress);
-  ta.addEventListener('touchcancel', endPress);
   ta.addEventListener('input', () => {
     inpGrow();
     inpCaretIntoView();
