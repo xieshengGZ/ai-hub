@@ -133,6 +133,8 @@ def init():
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
         CREATE TABLE IF NOT EXISTS groups(
           id TEXT PRIMARY KEY, name TEXT, sort REAL DEFAULT 0, created REAL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS agent_groups(
+          agent TEXT, gid TEXT, PRIMARY KEY(agent, gid));
         CREATE TABLE IF NOT EXISTS sessions(
           sid TEXT PRIMARY KEY, created REAL, last_seen REAL, expires REAL, ua TEXT);
         CREATE TABLE IF NOT EXISTS auth(
@@ -188,6 +190,12 @@ def init():
             pass
         try:
             c.execute("ALTER TABLE daemon_ops ADD COLUMN result TEXT")
+        except Exception:
+            pass
+        try:
+            c.execute("CREATE TABLE IF NOT EXISTS agent_groups(agent TEXT, gid TEXT, PRIMARY KEY(agent, gid))")
+            c.execute("INSERT OR IGNORE INTO agent_groups(agent, gid) "
+                      "SELECT id, group_id FROM agents WHERE group_id IS NOT NULL AND group_id!=''")
         except Exception:
             pass
         cols = [r[1] for r in c.execute("PRAGMA table_info(skills)")]
@@ -447,6 +455,9 @@ def bootstrap():
                          (SELECT COUNT(*) FROM agents x WHERE x.managed_by=agents.id AND x.deleted=0) AS team
                   FROM agents WHERE deleted=0
                   ORDER BY CASE WHEN pinned>0 THEN 0 ELSE 1 END, pinned DESC, sort, id""")
+    gm = {}
+    for r_ in rows("SELECT agent, gid FROM agent_groups"):
+        gm.setdefault(r_["agent"], []).append(r_["gid"])
     out = []
     for a in ags:
         last = one("""SELECT text, ts, role FROM messages WHERE agent=? ORDER BY id DESC LIMIT 1""", (a["id"],))
@@ -466,6 +477,7 @@ def bootstrap():
             "host_label": a.get("host_label") or a.get("host"),
             "think": a.get("think") or "",
             "group_id": a.get("group_id") or "",
+            "groups": gm.get(a["id"], []),
             "model": a.get("model") or "",
             "team": a.get("team") or 0,
         })
@@ -1709,7 +1721,7 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/group/delete":
                 d = self._body()
                 gid = (d.get("id") or "").strip()
-                run("UPDATE agents SET group_id='' WHERE group_id=?", (gid,))
+                run("DELETE FROM agent_groups WHERE gid=?", (gid,))
                 run("DELETE FROM groups WHERE id=?", (gid,))
                 bump(); return self._json({"ok": True})
             if p == "/api/group/members":
@@ -1719,9 +1731,10 @@ class Handler(BaseHTTPRequestHandler):
                     raise Api(404, "没有这个分组")
                 ids = [x for x in (d.get("agents") or []) if isinstance(x, str)]
                 with DB_LOCK, db() as c:
-                    c.execute("UPDATE agents SET group_id='' WHERE group_id=?", (gid,))
+                    c.execute("DELETE FROM agent_groups WHERE gid=?", (gid,))
                     for aid in ids:
-                        c.execute("UPDATE agents SET group_id=? WHERE id=? AND deleted=0", (gid, aid))
+                        c.execute("INSERT OR IGNORE INTO agent_groups(agent,gid) "
+                                  "SELECT id, ? FROM agents WHERE id=? AND deleted=0", (gid, aid))
                     c.commit()
                 bump(); return self._json({"ok": True, "count": len(ids)})
             if p == "/api/agent/create":

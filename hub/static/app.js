@@ -593,10 +593,14 @@ function renderList(){
       ${a.unread ? `<span class="unread">${a.unread}</span>` : ''}
     </div>`;
   };
-  // 置顶是独立标记：加入分组也仍然留在置顶
+  // 置顶本身就是一个分组
   const pinned = AGENTS.filter(a => a.pinned).sort((x, y) => y.pinned - x.pinned);
-  // 未分组的收在一个「未分组」里，不再按主机自动分组
-  const ungrouped = AGENTS.filter(a => !a.group_id && !a.pinned);
+  // 默认按 daemon/主机分组
+  const hosts = {};
+  AGENTS.forEach(a => {
+    const hk = a.host_label || a.host;
+    (hosts[hk] = hosts[hk] || []).push(a);
+  });
 
   const grp = (key, title, rows, foldedDefault, editGid) => {
     const folded = (key in FOLDED) ? !!FOLDED[key] : !!foldedDefault;
@@ -608,17 +612,19 @@ function renderList(){
   };
 
   let html = '';
-  if(pinned.length) html += '<div class="grouphd">置顶</div>' + pinned.map(row).join('');
+  // 1) 置顶
+  html += grp('pinned', '置顶', pinned.map(row), false);
 
-  // 用户自建分组（所有 agent 都可以加入，包括置顶的；置顶的会同时留在置顶区）
+  // 2) 用户分组（一个 agent 可以同时属于多个）
   GROUPS.forEach(g => {
-    const rows = AGENTS.filter(a => a.group_id === g.id);
+    const rows = AGENTS.filter(a => (a.groups || []).includes(g.id));
     html += grp('group:' + g.id, g.name, rows.map(row), false, g.id);
   });
 
-  if(ungrouped.length){
-    html += grp('ungrouped', '未分组', ungrouped.map(row), false);
-  }
+  // 3) 默认按 daemon/主机分组
+  Object.keys(hosts).forEach(h => {
+    html += grp('host:' + h, h, hosts[h].map(row), false);
+  });
   $('agentList').innerHTML = html || '<div class="hint">还没有 agent，先在中枢里创建。</div>';
   paintSideFoot();
   // iOS 的边缘返回手势会退回到上一条历史记录并显示它的快照。
@@ -656,7 +662,7 @@ function openGroupEdit(gid){
   GRP_EDIT = g;
   $('grpTitle').textContent = g.name;
   const rows = AGENTS.map(a =>
-    `<label class="item"><input type="checkbox" data-aid="${escAttr(a.id)}" ${a.group_id === gid ? 'checked' : ''}>` +
+    `<label class="item"><input type="checkbox" data-aid="${escAttr(a.id)}" ${(a.groups || []).includes(gid) ? 'checked' : ''}>` +
     `<span class="nm">${esc(a.name)}</span><span class="r">${esc(a.host_label || a.host)}</span></label>`).join('');
   $('grpList').innerHTML = rows || '<div class="hint">还没有可加入的 agent</div>';
   openSheet('group');
