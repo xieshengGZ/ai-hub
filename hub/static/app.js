@@ -566,6 +566,17 @@ function paintSideFoot(){
     + (busy ? '<span><b>' + busy + '</b> 运行中</span>' : '');
 }
 
+let FOLDED = {};
+try{ FOLDED = JSON.parse(localStorage.getItem('foldedGroups') || '{}') || {}; }catch(e){ FOLDED = {}; }
+function toggleGrp(el){
+  const g = el.parentElement;
+  if(!g) return;
+  const k = g.dataset.g;
+  const on = g.classList.toggle('fold');
+  FOLDED[k] = on;
+  try{ localStorage.setItem('foldedGroups', JSON.stringify(FOLDED)); }catch(e){}
+}
+
 function renderList(){
   const row = (a) => {
     const state = a.state === 'busy' ? 'busy' : (a.state === 'on' ? 'on' : '');
@@ -582,12 +593,45 @@ function renderList(){
     </div>`;
   };
   const pinned = AGENTS.filter(a => a.pinned).sort((x, y) => y.pinned - x.pinned);
+  const byId = {};
+  AGENTS.forEach(a => { byId[a.id] = a; });
+
+  // 团队：managed_by 指向主 agent 的，收进「<主 agent> 团队」一组
+  const teams = {};
+  AGENTS.filter(a => !a.pinned && a.managed_by).forEach(a => {
+    (teams[a.managed_by] = teams[a.managed_by] || []).push(a);
+  });
+  const teamCommanderIds = new Set(Object.keys(teams));
+
+  // 其余按主机分组
   const hosts = {};
-  AGENTS.filter(a => !a.pinned).forEach(a => { const hk = a.host_label || a.host; (hosts[hk] = hosts[hk] || []).push(a); });
+  AGENTS.filter(a => !a.pinned && !a.managed_by && !teamCommanderIds.has(a.id)).forEach(a => {
+    const hk = a.host_label || a.host; (hosts[hk] = hosts[hk] || []).push(a);
+  });
+
+  const grp = (key, title, rows, foldedDefault) => {
+    const folded = (key in FOLDED) ? !!FOLDED[key] : !!foldedDefault;
+    return `<div class="grp${folded ? ' fold' : ''}" data-g="${escAttr(key)}">` +
+      `<div class="grouphd gclick" onclick="toggleGrp(this)">` +
+      `<span class="car">▾</span><span>${esc(title)}</span><span class="gcnt">${rows.length}</span></div>` +
+      rows.join('') + '</div>';
+  };
+
   let html = '';
   if(pinned.length) html += '<div class="grouphd">置顶</div>' + pinned.map(row).join('');
+
+  Object.keys(teams).forEach(cid => {
+    const cmd = byId[cid];
+    const members = teams[cid];
+    const rows = [];
+    if(cmd && !cmd.pinned) rows.push(row(cmd));
+    rows.push(...members.map(row));
+    const title = (cmd ? cmd.name : cid) + ' 团队';
+    html += grp('team:' + cid, title, rows, true);
+  });
+
   Object.keys(hosts).forEach(h => {
-    html += `<div class="grouphd">${esc(h)}</div>` + hosts[h].map(row).join('');
+    html += grp('host:' + h, h, hosts[h].map(row), false);
   });
   $('agentList').innerHTML = html || '<div class="hint">还没有 agent，先在中枢里创建。</div>';
   paintSideFoot();

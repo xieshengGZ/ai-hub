@@ -603,3 +603,9 @@ html.kb .inpgrab{height:6px;margin-bottom:0}
 .bcopy.ok{opacity:1;color:var(--teal)}
 @media (hover:none){.bcopy{opacity:.35}}
 [data-theme="dark"] .bcopy{background:#1A212B}
+
+.grp .grouphd.gclick{cursor:pointer;user-select:none}
+.grp .grouphd .car{display:inline-block;transition:transform .15s;font-size:10px}
+.grp.fold .grouphd .car{transform:rotate(-90deg)}
+.grp .grouphd .gcnt{margin-left:2px;font-size:10.5px;opacity:.7}
+.grp.fold > .row{display:none}
