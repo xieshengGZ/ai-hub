@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112741   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112742   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -1433,6 +1433,8 @@ def refresh_agents():
                         acp_for(a2)
                         threading.Thread(target=PROCS[a["id"]].ensure, daemon=True).start()
                         sys.stderr.write("常驻实例拉起: %s\n" % a["id"])
+                else:
+                    ALWAYS.discard(a["id"])
             migrate_agent_skill_dirs()
             adopt_agents_skills()
             migrate_user_skills()
@@ -1593,7 +1595,9 @@ def refresh_agents():
                     and time.time() - v.last_used > 1800]
             for k in idle:
                 sys.stderr.write("回收空闲实例: %s\n" % k)
-                PROCS[k].kill()
+                inst = PROCS.pop(k, None)
+                if inst:
+                    inst.kill()
         except Exception as e:
             sys.stderr.write("refresh agents failed: %r\n" % e)
         time.sleep(10)
