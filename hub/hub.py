@@ -1400,8 +1400,15 @@ class Handler(BaseHTTPRequestHandler):
                 if n <= 0 or n > 120 * 1024 * 1024:
                     raise Api(400, "文件为空或超过 120MB")
                 if to_:
+                    # 允许用 agent 名字投递：先按 id 找，找不到再按名字唯一匹配
                     if not one("SELECT id FROM agents WHERE id=? AND deleted=0", (to_,)):
-                        raise Api(404, "目标 agent 不存在")
+                        by_name = rows("SELECT id FROM agents WHERE name=? AND deleted=0", (to_,))
+                        if len(by_name) == 1:
+                            to_ = by_name[0]["id"]
+                        elif len(by_name) > 1:
+                            raise Api(409, "有多个同名 agent，请改用 id")
+                        else:
+                            raise Api(404, "目标 agent 不存在")
                 fid = uuid.uuid4().hex[:12]
                 os.makedirs(FILES, exist_ok=True)
                 stored = os.path.join(FILES, fid)
