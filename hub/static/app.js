@@ -1960,7 +1960,13 @@ async function loadFileCache(){
     FILES = (d.files || []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 30);
   }catch(e){ FILES = []; }
 }
-function closeAt(){ AT = []; AT_IDX = 0; const m = $('atMenu'); if(m){ m.classList.remove('on'); m.innerHTML = ''; } }
+function closeAt(){
+  AT = []; AT_IDX = 0;
+  const m = $('atMenu');
+  if(m){ m.classList.remove('on'); m.innerHTML = ''; }
+  const c = m && m.closest('.composer');
+  if(c) c.classList.remove('at-open');
+}
 function atPaint(){
   const m = $('atMenu');
   if(!m) return;
@@ -1978,6 +1984,13 @@ function atPaint(){
     : '';
   m.innerHTML = acts + list;
   m.classList.add('on');
+  const comp = m.closest('.composer');
+  if(comp){
+    comp.classList.add('at-open');
+    const top = comp.getBoundingClientRect().top;
+    const avail = Math.max(150, Math.min(window.innerHeight * 0.5, top - 12));
+    m.style.maxHeight = avail + 'px';
+  }
 }
 function atQuery(){
   const t = inpText();
