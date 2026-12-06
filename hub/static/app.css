@@ -619,3 +619,5 @@ html.kb .inpgrab{height:6px;margin-bottom:0}
 .slash .atacts{position:sticky;top:0;z-index:2;background:var(--paper)}
 .slash{overscroll-behavior:contain}
 .composer.at-open .inp{max-height:88px!important;overflow:auto}
+
+.msg.me .meta{justify-content:flex-end}

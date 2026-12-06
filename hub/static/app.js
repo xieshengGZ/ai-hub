@@ -85,8 +85,14 @@ async function obPump(){
 
 function copyMsg(btn){
   const el = btn.closest('.msg');
-  const txtEl = el && el.querySelector('.txt');
-  const text = txtEl ? txtEl.innerText : '';
+  if(!el) return;
+  const txtEl = el.querySelector('.txt');
+  let text = txtEl ? txtEl.innerText : '';
+  if(!txtEl){
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('.mcopy,.meta,.qmark,.atts').forEach(x => x.remove());
+    text = (clone.innerText || '').trim();
+  }
   if(!text) return;
   const done = () => {
     btn.classList.add('ok');
@@ -1270,7 +1276,11 @@ function draw(m){
     }
     const canceled = m.job_status === 'canceled';
     const mark = canceled ? '<span class="qmark canceled" title="已中止">⏸</span>' : '';
-    el.innerHTML = mdInline(m.text) + mark + attHtml(m.files);
+    const canCopy = !!(m.text || '').trim();
+    el.innerHTML = mdInline(m.text) + mark + attHtml(m.files) + (canCopy
+      ? '<div class="meta"><button class="mcopy" type="button" title="复制这条消息" onclick="copyMsg(this)">' +
+        '<svg width="14" height="14"><use href="#i-copy"/></svg></button></div>'
+      : '');
   }else{
     let el = box.querySelector(`[data-id="${m.id}"]`);
     if(!el){
