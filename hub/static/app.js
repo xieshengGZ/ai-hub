@@ -2709,7 +2709,10 @@ function bindInput(){
       if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); useSkill(SLASH_IDX); return; }
       if(e.key === 'Escape'){ e.preventDefault(); closeSlash(); return; }
     }
-    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); }
+    // Enter 只换行；发送用按钮或 Ctrl/Cmd+Enter
+    if(e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing){
+      e.preventDefault(); send();
+    }
   });
   $('btnLogin').onclick = login;
   $('pwd').addEventListener('keydown', e => { if(e.key === 'Enter') login(); });
