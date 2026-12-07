@@ -2067,7 +2067,7 @@ schtasks /Run /TN "AIHubDaemon" | Out-Null
 Start-Sleep -Seconds 3
 Write-Host "==> installed. task AIHubDaemon registered (onlogon) and started."
 Write-Host "    config: $Dir\config.json    logs: $LogDir"
-""" % {"it": it_token, "hub": hub}
+""" % {"it": it_token, "hub": hub, "host": host.replace('"', '')}
 
     def _install_script(self, host, it_token):
         import base64 as b64
