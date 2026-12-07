@@ -2089,6 +2089,12 @@ if ($py) {
 $kimi = Get-Command kimi -ErrorAction SilentlyContinue
 if (-not $kimi) { Write-Host "!! 'kimi' not found in PATH. Daemon will register but agents cannot run until kimi is on PATH." }
 
+# 先收掉之前失败安装留下的 daemon 进程，否则 38017 端口被占，新进程会直接退出
+Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" -ErrorAction SilentlyContinue |
+  Where-Object { $_.CommandLine -like "*aihub*daemon.py*" } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep -Seconds 1
+
 $run = Join-Path $Dir "run.cmd"
 $lines = @("@echo off")
 $ca = Join-Path $Root "py\cacert.pem"
