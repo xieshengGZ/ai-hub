@@ -421,7 +421,8 @@ class Api(Exception):
 
 # ---------------- 业务 ----------------
 
-def install_token_new(name="", ttl=900):
+def install_token_new(name="", ttl=None):
+    ttl = int(ttl or CONF.get("install_ttl") or 900)
     """一次性安装令牌：15 分钟有效，用一次就作废。
     不绑定主机——命令里带名字，daemon 上报时中枢再创建这台主机。"""
     tok = uuid.uuid4().hex + uuid.uuid4().hex[:8]
@@ -1577,12 +1578,15 @@ class Handler(BaseHTTPRequestHandler):
                     d = self._body() or {}
                 except Exception:
                     d = {}
-                name = (d.get("name") or self.headers.get("X-Host-Name") or token_name or "").strip()
+                # 以令牌里登记的名字为准，避免 URL 里改个大小写/错字就多建一台主机
+                name = (token_name or d.get("name") or self.headers.get("X-Host-Name") or "").strip()
                 if not name:
                     raise Api(400, "要告诉我这台机器叫什么")
                 if len(name) > 32:
                     raise Api(400, "主机名最多 32 个字")
-                h = one("SELECT token FROM hosts WHERE name=?", (name,))
+                h = one("SELECT name, token FROM hosts WHERE name=? COLLATE NOCASE", (name,))
+                if h:
+                    name = h["name"]
                 if h:
                     host_token = h["token"] or ""
                 else:
