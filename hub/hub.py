@@ -2072,6 +2072,7 @@ if ($py) {
   }
   $pyw = $pyPath -replace "python\.exe$", "pythonw.exe"
   if (-not (Test-Path $pyw)) { $pyw = $pyPath }
+  $pyExe = $pyPath
 } else {
   Write-Host "==> Python not found; downloading the bundled runtime (about 11 MB)"
   $zip = Join-Path $Root "py.zip"
@@ -2080,6 +2081,7 @@ if ($py) {
   New-Item -ItemType Directory -Force -Path $pyDir | Out-Null
   Expand-Archive -Path $zip -DestinationPath $pyDir -Force
   $pyw = Join-Path $pyDir "pythonw.exe"
+  $pyExe = Join-Path $pyDir "python.exe"
   if (-not (Test-Path $pyw)) { Write-Host "!! bundled runtime failed to extract"; exit 1 }
   Write-Host "==> using bundled Python: $pyw"
 }
@@ -2088,7 +2090,11 @@ $kimi = Get-Command kimi -ErrorAction SilentlyContinue
 if (-not $kimi) { Write-Host "!! 'kimi' not found in PATH. Daemon will register but agents cannot run until kimi is on PATH." }
 
 $run = Join-Path $Dir "run.cmd"
-$lines = @("@echo off", "`"$pyw`" `"$Dir\daemon.py`" >> `"$LogDir\daemon.out`" 2>&1")
+$lines = @("@echo off")
+$ca = Join-Path $Root "py\cacert.pem"
+if (Test-Path $ca) { $lines += "set SSL_CERT_FILE=$ca" }
+$lines += "set PYTHONUTF8=1"
+$lines += "`"$pyw`" `"$Dir\daemon.py`" >> `"$LogDir\daemon.out`" 2>&1"
 Set-Content -Path $run -Value $lines -Encoding ASCII
 $tr = '"' + $run + '"'
 $ErrorActionPreference = "Continue"
@@ -2108,6 +2114,8 @@ if (Test-Path $out) {
   Write-Host "!! no daemon log yet; the task did not start pythonw.exe"
 }
 Write-Host "==> installed. config: $Dir\config.json    logs: $LogDir"
+Write-Host "==> if it stays offline, run this in PowerShell to see the error:"
+Write-Host "    `"$pyExe`" `"$Dir\daemon.py`""
 """ % {"it": it_token, "hub": hub, "host": host.replace('"', '')}
 
     def _install_script(self, host, it_token):
