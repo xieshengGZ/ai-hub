@@ -2127,7 +2127,9 @@ $cfg = @{ hub = $Hub; token = $Token; name = $HostName; log_dir = $LogDir } | Co
 Set-Content -Path (Join-Path $Dir "config.json") -Value $cfg -Encoding ASCII
 
 $py = Get-Command python.exe -ErrorAction SilentlyContinue
+if ($py -and $py.Source -like "*\WindowsApps\*") { $py = $null }   # 商店占位符不是真 Python
 if (-not $py) { $py = Get-Command py.exe -ErrorAction SilentlyContinue }
+if ($py -and $py.Source -like "*\WindowsApps\*") { $py = $null }
 if ($py) {
   $pyPath = $py.Source
   if ($py.Name -eq "py.exe") {
