@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112744   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112745   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -510,6 +510,12 @@ class Acp:
         think = (self.agent.get("think") or "").strip()
         if think:
             env["KIMI_MODEL_THINKING_EFFORT"] = think
+        if os.name == "nt":
+            for b_ in (os.path.expanduser("~/aihub/git/bin/bash.exe"),
+                       r"C:\Program Files\Git\bin\bash.exe"):
+                if os.path.exists(b_):
+                    env.setdefault("KIMI_SHELL_PATH", b_)
+                    break
         extra = self.agent.get("env") or {}
         if isinstance(extra, dict):
             for k_, v_ in extra.items():
@@ -1572,6 +1578,25 @@ def refresh_agents():
                             http("/api/daemon/kimi", {"version": ver, "path": path_}, timeout=15)
                         except Exception as e:
                             sys.stderr.write("kimi report failed: %r\n" % e)
+                    if op["op"] == "install_git":
+                        msg = "not windows"
+                        if os.name == "nt":
+                            url_ = ("https://mirrors.huaweicloud.com/git-for-windows/"
+                                    "v2.47.1.windows.1/PortableGit-2.47.1-64-bit.7z.exe")
+                            setup_ = os.path.expanduser("~/aihub/git-setup.exe")
+                            gdir_ = os.path.expanduser("~/aihub/git")
+                            try:
+                                run_hidden(["powershell", "-NoProfile", "-Command",
+                                            "Invoke-WebRequest -UseBasicParsing '%s' -OutFile '%s'" % (url_, setup_)],
+                                           timeout=900)
+                                r_ = run_hidden([setup_, "-y", "-o" + gdir_], timeout=900)
+                                msg = "exit=%s bash=%s" % (r_.returncode,
+                                                           os.path.exists(os.path.join(gdir_, "bin", "bash.exe")))
+                            except Exception as e:
+                                msg = "failed: %r" % e
+                        sys.stderr.write("install_git: %s\n" % msg)
+                        http("/api/daemon/op_done", {"id": op["id"], "result": msg}, timeout=15)
+                        continue
                     if op["op"] in ("purge_dir", "purge_wipe"):
                         aid_ = op["agent"]
                         cwd = op.get("path") or WHERES.get(aid_) or resolve_cwd({"id": aid_})

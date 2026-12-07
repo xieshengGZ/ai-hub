@@ -1569,6 +1569,15 @@ class Handler(BaseHTTPRequestHandler):
                     (now(), name))
                 bump()
                 return self._json({"ok": True})
+            if p == "/api/host/install_git":
+                d = self._body()
+                name = (d.get("name") or "").strip()
+                if not one("SELECT name FROM hosts WHERE name=?", (name,)):
+                    raise Api(404, "没有这台主机")
+                run("INSERT INTO daemon_ops(agent, op, path, ts, host) VALUES('','install_git','',?,?)",
+                    (now(), name))
+                bump()
+                return self._json({"ok": True})
             if p == "/api/host/rename":
                 d = self._body()
                 name = (d.get("name") or "").strip()
