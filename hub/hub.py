@@ -853,7 +853,7 @@ class Handler(BaseHTTPRequestHandler):
             if (p not in ("/api/health", "/api/webver", "/api/authinfo")
                     and p not in ("/api/monitor/push.sh", "/api/host/install.sh",
                                   "/api/host/install.ps1", "/api/host/daemon.py",
-                                  "/api/host/daemon-win.zip")
+                                  "/api/host/daemon-win.zip", "/api/host/win-diag-report")
                     and not p.startswith("/api/daemon/")):
                 if not self._authed():
                     return
@@ -886,6 +886,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not h or not h["token"]:
                     raise Api(404, "没有这台主机")
                 return self._json({"name": h["name"], "token": h["token"]})
+            if p == "/api/host/win-diag-report":
+                nm = (q.get("name", [""])[0] or "").strip()
+                d_ = os.path.join(DATA, "win-diag")
+                files = sorted([f for f in os.listdir(d_) if f.endswith(".txt")], reverse=True) if os.path.isdir(d_) else []
+                if nm:
+                    files = [f for f in files if f.startswith(re.sub(r"[^\w.-]", "_", nm) + "-")]
+                latest = ""
+                if files:
+                    latest = open(os.path.join(d_, files[0]), encoding="utf-8", errors="replace").read()[:200000]
+                return self._json({"files": files[:20], "latest": latest})
             if p == "/api/host/diag":
                 nm = (q.get("name", [""])[0] or "").strip()
                 aid = (q.get("agent", [""])[0] or "").strip()
@@ -1256,7 +1266,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             if (not p.startswith("/api/daemon/") and p != "/api/monitor/ingest"
-                    and p != "/api/host/claim"):        # claim 凭一次性令牌，不需要登录
+                    and p != "/api/host/claim"
+                    and p != "/api/host/win-diag-report"):   # 诊断上报凭安装令牌
                 if not self._authed():
                     return
             if p == "/api/totp/setup":
@@ -1493,7 +1504,7 @@ class Handler(BaseHTTPRequestHandler):
                     f.write(raw)
                 return self._json({"ok": True, "node": node, "day": day,
                                    "bytes": len(raw), "daily": (obj.get("daily") or [{}])[0].get("requests")})
-            if p != "/api/host/claim" and not self._authed():
+            if p not in ("/api/host/claim", "/api/host/win-diag-report") and not self._authed():
                 return
             if p == "/api/clientlog":
                 d = self._body()
@@ -1568,6 +1579,20 @@ class Handler(BaseHTTPRequestHandler):
                     raise Api(400, "主机名最多 32 个字")
                 tok, exp = install_token_new(name)
                 return self._json({"ok": True, "it": tok, "expires": exp})
+            if p == "/api/host/win-diag-report":
+                ok_ = install_token_check(self)
+                if not ok_:
+                    return self._json({"error": "令牌无效"}, 403)
+                n = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(min(n, 200000)) if n > 0 else b""
+                name = ((parse_qs(u.query).get("name", [""])[0] or ok_[0] or "windows")).strip()[:32]
+                d_ = os.path.join(DATA, "win-diag")
+                os.makedirs(d_, exist_ok=True)
+                fn = os.path.join(d_, "%s-%s.txt" % (re.sub(r"[^\w.-]", "_", name),
+                                                    time.strftime("%Y%m%d-%H%M%S")))
+                with open(fn, "wb") as f_:
+                    f_.write(raw)
+                return self._json({"ok": True, "file": os.path.basename(fn)})
             if p == "/api/host/claim":
                 ok_ = install_token_check(self)
                 if not ok_:
