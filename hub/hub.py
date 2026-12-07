@@ -1593,7 +1593,8 @@ class Handler(BaseHTTPRequestHandler):
                     host_token = uuid.uuid4().hex + uuid.uuid4().hex[:8]
                     run("INSERT INTO hosts(name,token,created,last_seen) VALUES(?,?,?,0)",
                         (name, host_token, now()))
-                run("UPDATE install_tokens SET used=1 WHERE tok=?", (tok,))
+                if not CONF.get("install_reuse"):
+                    run("UPDATE install_tokens SET used=1 WHERE tok=?", (tok,))
                 bump()
                 return self._json({"name": name, "token": host_token})
             if p == "/api/host/session":
