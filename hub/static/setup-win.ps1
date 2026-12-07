@@ -65,6 +65,32 @@ try {
   Write-Host "Diagnostics upload failed: $_"
 }
 
+if (-not $ok) {
+  Write-Host ""
+  Write-Host "Waiting for the administrator to connect (up to 30 minutes). Do not close this window."
+  $deadline = (Get-Date).AddMinutes(30)
+  while ((Get-Date) -lt $deadline) {
+    $aliveNow = Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" -ErrorAction SilentlyContinue |
+      Where-Object { $_.CommandLine -like "*aihub*daemon.py*" }
+    if ($aliveNow) { Write-Host "daemon is now running."; $ok = $true; break }
+    try {
+      $n = Invoke-RestMethod -Method Post -Uri "$Hub/api/host/win-exec/next?name=$([uri]::EscapeDataString($Name))" `
+        -Headers $h -ContentType "application/json" -Body "{}"
+      if ($n.cmd) {
+        if ($n.cmd -eq "__stop__") { Write-Host "Remote session closed."; break }
+        Write-Host ""
+        Write-Host "> $($n.cmd)"
+        $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -Command $n.cmd 2>&1 | Out-String
+        Write-Host $out
+        $body = @{ id = $n.id; status = "done"; output = $out } | ConvertTo-Json -Compress
+        Invoke-RestMethod -Method Post -Uri "$Hub/api/host/win-exec/result" -Headers $h `
+          -ContentType "application/json" -Body $body | Out-Null
+      }
+    } catch {}
+    Start-Sleep -Seconds 2
+  }
+}
+
 if ($ok) {
   Write-Host ""
   Write-Host "DONE - daemon is running. Go back to the AIHub host list."
