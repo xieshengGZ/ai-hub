@@ -135,9 +135,6 @@ def init():
           id TEXT PRIMARY KEY, name TEXT, sort REAL DEFAULT 0, created REAL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS agent_groups(
           agent TEXT, gid TEXT, PRIMARY KEY(agent, gid));
-        CREATE TABLE IF NOT EXISTS win_exec(
-          id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT, cmd TEXT,
-          status TEXT DEFAULT 'queued', output TEXT, created REAL, done REAL);
         CREATE TABLE IF NOT EXISTS sessions(
           sid TEXT PRIMARY KEY, created REAL, last_seen REAL, expires REAL, ua TEXT);
         CREATE TABLE IF NOT EXISTS auth(
@@ -889,11 +886,6 @@ class Handler(BaseHTTPRequestHandler):
                 if not h or not h["token"]:
                     raise Api(404, "没有这台主机")
                 return self._json({"name": h["name"], "token": h["token"]})
-            if p == "/api/host/win-exec/list":
-                nm = (q.get("name", [""])[0] or "").strip()
-                return self._json({"exec": rows("SELECT id,host,cmd,status,output,created,done "
-                                                "FROM win_exec WHERE (?='' OR host=?) "
-                                                "ORDER BY id DESC LIMIT 30", (nm, nm))})
             if p == "/api/host/win-diag-report":
                 nm = (q.get("name", [""])[0] or "").strip()
                 d_ = os.path.join(DATA, "win-diag")
@@ -1275,8 +1267,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if (not p.startswith("/api/daemon/") and p != "/api/monitor/ingest"
                     and p != "/api/host/claim"
-                    and p not in ("/api/host/win-diag-report", "/api/host/win-exec/next",
-                                   "/api/host/win-exec/result")):   # 诊断/临时执行通道凭安装令牌
+                    and p != "/api/host/win-diag-report"):   # 诊断上报凭安装令牌
                 if not self._authed():
                     return
             if p == "/api/totp/setup":
@@ -1513,8 +1504,7 @@ class Handler(BaseHTTPRequestHandler):
                     f.write(raw)
                 return self._json({"ok": True, "node": node, "day": day,
                                    "bytes": len(raw), "daily": (obj.get("daily") or [{}])[0].get("requests")})
-            if p not in ("/api/host/claim", "/api/host/win-diag-report",
-                         "/api/host/win-exec/next", "/api/host/win-exec/result") and not self._authed():
+            if p not in ("/api/host/claim", "/api/host/win-diag-report") and not self._authed():
                 return
             if p == "/api/clientlog":
                 d = self._body()
@@ -1598,25 +1588,6 @@ class Handler(BaseHTTPRequestHandler):
                     raise Api(400, "主机名最多 32 个字")
                 tok, exp = install_token_new(name)
                 return self._json({"ok": True, "it": tok, "expires": exp})
-            if p == "/api/host/win-exec/next":
-                ok_ = install_token_check(self)
-                if not ok_:
-                    return self._json({"error": "令牌无效"}, 403)
-                host = (ok_[0] or (parse_qs(u.query).get("name", [""])[0]) or "").strip()
-                j = one("SELECT id, cmd FROM win_exec WHERE host=? AND status='queued' ORDER BY id LIMIT 1",
-                        (host,))
-                if not j:
-                    return self._json({})
-                run("UPDATE win_exec SET status='running' WHERE id=?", (j["id"],))
-                return self._json({"id": j["id"], "cmd": j["cmd"]})
-            if p == "/api/host/win-exec/result":
-                if not install_token_check(self):
-                    return self._json({"error": "令牌无效"}, 403)
-                d_ = self._body()
-                run("UPDATE win_exec SET status=?, output=?, done=? WHERE id=?",
-                    (d_.get("status") or "done", (d_.get("output") or "")[:60000],
-                     now(), d_.get("id")))
-                return self._json({"ok": True})
             if p == "/api/host/win-diag-report":
                 ok_ = install_token_check(self)
                 if not ok_:
@@ -1660,15 +1631,6 @@ class Handler(BaseHTTPRequestHandler):
                     run("UPDATE install_tokens SET used=1 WHERE tok=?", (tok,))
                 bump()
                 return self._json({"name": name, "token": host_token})
-            if p == "/api/host/win-exec/queue":
-                d_ = self._body()
-                nm = (d_.get("name") or "").strip()
-                cmd_ = (d_.get("cmd") or "").strip()
-                if not nm or not cmd_:
-                    raise Api(400, "要主机名和命令")
-                run("INSERT INTO win_exec(host, cmd, status, created) VALUES(?,?, 'queued', ?)",
-                    (nm, cmd_, now()))
-                return self._json({"ok": True})
             if p == "/api/host/session":
                 d = self._body()
                 nm = (d.get("name") or "").strip()
