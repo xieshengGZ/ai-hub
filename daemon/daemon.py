@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112742   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112744   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -176,9 +176,12 @@ def kimi_argv():
     """Windows 上 kimi 可能是 .cmd/.bat，需要经 cmd /c 才能拉起。"""
     exe = KIMI_CONF or shutil.which("kimi")
     if not exe:
-        cand = os.path.expanduser("~/.kimi-code/bin/kimi")
-        if os.path.exists(cand):
-            exe = cand          # 装完 kimi 后 PATH 里可能还没有它
+        base = os.path.expanduser("~/.kimi-code/bin/kimi")
+        cands = ([base + ".exe", base] if os.name == "nt" else [base])
+        for cand in cands:
+            if os.path.exists(cand):
+                exe = cand      # 装完 kimi 后 PATH 里可能还没有它
+                break
     exe = exe or "kimi"
     if os.name == "nt" and exe.lower().endswith((".cmd", ".bat")):
         return ["cmd", "/c", exe]
@@ -1403,6 +1406,23 @@ def diag_text(agent_id, what):
                         kids.append((os.path.getmtime(k), k, kn))
                 for t_, k, kn in sorted(kids, reverse=True)[:20]:
                     out.append("  SUB %s  files=%d  mtime=%s" % (os.path.basename(k), kn, mt(k)))
+    if what in ("kimi", "all"):
+        import shutil
+        out.append("which kimi=%r" % (shutil.which("kimi"),))
+        for p_ in (os.path.expanduser("~/.kimi-code/bin/kimi"),
+                   os.path.expanduser("~/.kimi-code/bin/kimi.exe"),
+                   os.path.expanduser("~/.local/bin/kimi")):
+            if os.path.exists(p_):
+                out.append("PATHFILE %s size=%s" % (p_, os.path.getsize(p_)))
+            else:
+                out.append("PATHFILE %s missing" % p_)
+        try:
+            argv_ = kimi_argv()
+            v_ = run_hidden(argv_ + ["--version"], timeout=20)
+            out.append("VERSION rc=%s out=%r err=%r" % (v_.returncode,
+                       (v_.stdout or "")[:200], (v_.stderr or "")[:200]))
+        except Exception as e:
+            out.append("VERSION failed: %r" % e)
     if what in ("env", "all"):
         for f_ in sorted(_g.glob(os.path.join(base, "state", aid + "-*", "env"))):
             keys = []

@@ -1677,7 +1677,7 @@ class Handler(BaseHTTPRequestHandler):
                 nm = (d.get("name") or "").strip()
                 aid = (d.get("agent") or "").strip()
                 what = (d.get("what") or "all").strip()
-                if what not in ("state", "sid", "sessions", "env", "all"):
+                if what not in ("state", "sid", "sessions", "env", "kimi", "all"):
                     raise Api(400, "what 只能是 state/sid/sessions/all")
                 if not nm:
                     raise Api(400, "要指定主机")
