@@ -2126,31 +2126,18 @@ Invoke-WebRequest -UseBasicParsing -Uri "$Hub/api/host/daemon.py" -OutFile (Join
 $cfg = @{ hub = $Hub; token = $Token; name = $HostName; log_dir = $LogDir } | ConvertTo-Json
 Set-Content -Path (Join-Path $Dir "config.json") -Value $cfg -Encoding ASCII
 
-$py = Get-Command python.exe -ErrorAction SilentlyContinue
-if ($py -and $py.Source -like "*\WindowsApps\*") { $py = $null }   # 商店占位符不是真 Python
-if (-not $py) { $py = Get-Command py.exe -ErrorAction SilentlyContinue }
-if ($py -and $py.Source -like "*\WindowsApps\*") { $py = $null }
-if ($py) {
-  $pyPath = $py.Source
-  if ($py.Name -eq "py.exe") {
-    $cand = Join-Path (Split-Path $pyPath) "python.exe"
-    if (Test-Path $cand) { $pyPath = $cand }
-  }
-  $pyw = $pyPath -replace "python\.exe$", "pythonw.exe"
-  if (-not (Test-Path $pyw)) { $pyw = $pyPath }
-  $pyExe = $pyPath
-} else {
-  Write-Host "==> Python not found; downloading the bundled runtime (about 11 MB)"
-  $zip = Join-Path $Root "py.zip"
+Write-Host "==> preparing bundled Python (about 11 MB on first run)"
+$zip = Join-Path $Root "py.zip"
+$pyDir = Join-Path $Root "py"
+$pyw = Join-Path $pyDir "pythonw.exe"
+$pyExe = Join-Path $pyDir "python.exe"
+if (-not (Test-Path $pyw)) {
   Invoke-WebRequest -UseBasicParsing -Uri "$Hub/api/host/daemon-win.zip" -OutFile $zip
-  $pyDir = Join-Path $Root "py"
   New-Item -ItemType Directory -Force -Path $pyDir | Out-Null
   Expand-Archive -Path $zip -DestinationPath $pyDir -Force
-  $pyw = Join-Path $pyDir "pythonw.exe"
-  $pyExe = Join-Path $pyDir "python.exe"
-  if (-not (Test-Path $pyw)) { Write-Host "!! bundled runtime failed to extract"; exit 1 }
-  Write-Host "==> using bundled Python: $pyw"
 }
+if (-not (Test-Path $pyw)) { Write-Host "!! bundled runtime failed to extract"; exit 1 }
+Write-Host "==> using bundled Python: $pyw"
 
 $kimi = Get-Command kimi -ErrorAction SilentlyContinue
 if (-not $kimi) { Write-Host "!! 'kimi' not found in PATH. Daemon will register but agents cannot run until kimi is on PATH." }
@@ -2173,8 +2160,19 @@ $ErrorActionPreference = "Continue"
 schtasks /End /TN "AIHubDaemon" 2>$null | Out-Null
 $ErrorActionPreference = "Stop"
 Start-Sleep -Seconds 1
+$ErrorActionPreference = "Continue"
 schtasks /Create /SC ONLOGON /TN "AIHubDaemon" /TR $tr /F | Out-Null
-schtasks /Run /TN "AIHubDaemon" | Out-Null
+$taskRc = $LASTEXITCODE
+if ($taskRc -eq 0) {
+  schtasks /Run /TN "AIHubDaemon" | Out-Null
+} else {
+  Write-Host "!! schtasks failed ($taskRc); using HKCU Run key instead"
+  $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+  New-Item -Path $runKey -Force | Out-Null
+  Set-ItemProperty -Path $runKey -Name "AIHubDaemon" -Value ('"' + $run + '"')
+  Start-Process -FilePath $run -WindowStyle Hidden
+}
+$ErrorActionPreference = "Stop"
 Start-Sleep -Seconds 5
 Write-Host "==> task:"
 schtasks /Query /TN "AIHubDaemon" /FO LIST
