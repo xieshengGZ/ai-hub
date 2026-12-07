@@ -2083,16 +2083,27 @@ if ($py) {
 $kimi = Get-Command kimi -ErrorAction SilentlyContinue
 if (-not $kimi) { Write-Host "!! 'kimi' not found in PATH. Daemon will register but agents cannot run until kimi is on PATH." }
 
-$tr = '"' + $pyw + '" "' + (Join-Path $Dir "daemon.py") + '"'
+$run = Join-Path $Dir "run.cmd"
+$lines = @("@echo off", "`"$pyw`" `"$Dir\daemon.py`" >> `"$LogDir\daemon.out`" 2>&1")
+Set-Content -Path $run -Value $lines -Encoding ASCII
+$tr = '"' + $run + '"'
 $ErrorActionPreference = "Continue"
 schtasks /End /TN "AIHubDaemon" 2>$null | Out-Null
 $ErrorActionPreference = "Stop"
 Start-Sleep -Seconds 1
 schtasks /Create /SC ONLOGON /TN "AIHubDaemon" /TR $tr /F | Out-Null
 schtasks /Run /TN "AIHubDaemon" | Out-Null
-Start-Sleep -Seconds 3
-Write-Host "==> installed. task AIHubDaemon registered (onlogon) and started."
-Write-Host "    config: $Dir\config.json    logs: $LogDir"
+Start-Sleep -Seconds 5
+Write-Host "==> task:"
+schtasks /Query /TN "AIHubDaemon" /FO LIST
+$out = Join-Path $LogDir "daemon.out"
+if (Test-Path $out) {
+  Write-Host "==> daemon log (last 20 lines):"
+  Get-Content $out -Tail 20
+} else {
+  Write-Host "!! no daemon log yet; the task did not start pythonw.exe"
+}
+Write-Host "==> installed. config: $Dir\config.json    logs: $LogDir"
 """ % {"it": it_token, "hub": hub, "host": host.replace('"', '')}
 
     def _install_script(self, host, it_token):
