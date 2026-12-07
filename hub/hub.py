@@ -2084,7 +2084,9 @@ $kimi = Get-Command kimi -ErrorAction SilentlyContinue
 if (-not $kimi) { Write-Host "!! 'kimi' not found in PATH. Daemon will register but agents cannot run until kimi is on PATH." }
 
 $tr = '"' + $pyw + '" "' + (Join-Path $Dir "daemon.py") + '"'
+$ErrorActionPreference = "Continue"
 schtasks /End /TN "AIHubDaemon" 2>$null | Out-Null
+$ErrorActionPreference = "Stop"
 Start-Sleep -Seconds 1
 schtasks /Create /SC ONLOGON /TN "AIHubDaemon" /TR $tr /F | Out-Null
 schtasks /Run /TN "AIHubDaemon" | Out-Null
