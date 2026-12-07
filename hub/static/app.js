@@ -2328,19 +2328,23 @@ async function showInstall(name){
     const q = encodeURIComponent(name);
     const lin = `curl -fsSL -H "Authorization: Bearer ${it}" "https://nykj.store/hub/api/host/install.sh?name=${q}" | bash`;
     const win = `$h=@{Authorization="Bearer ${it}"}; iwr -useb -Headers $h "https://nykj.store/hub/api/host/install.ps1?name=${q}" | iex`;
+    const wincmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "$h=@{Authorization='Bearer ${it}'}; iwr -useb -Headers $h 'https://nykj.store/hub/api/host/install.ps1?name=${q}' | iex"`;
     const box = document.createElement('div');
     box.style.cssText = 'position:fixed;inset:0;background:rgba(20,24,26,.4);z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:0';
     box.className = 'cmdbox';
     box.innerHTML = `<div style="background:#fff;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto;max-height:88vh;overflow:auto">
       <div style="font-size:15px;font-weight:600;margin-bottom:6px">在「${esc(shown)}」上执行</div>
-      <div style="font-size:12px;color:#6E7873;margin-bottom:10px">需要 python3 与已登录的 kimi。这条命令用的是<b>一次性令牌</b>，${mins} 分钟内有效、只能用一次；长期凭据在机器上就地生成，不经过命令行。</div>
+      <div style="font-size:12px;color:#6E7873;margin-bottom:10px">Linux 需要 python3；Windows 不需要预装 Python（脚本会自动下载便携运行时）。kimi 可以装完再点「装 kimi」。这条命令用的是<b>一次性令牌</b>，${mins} 分钟内有效、只能用一次；长期凭据在机器上就地生成，不经过命令行。</div>
       <div style="font-size:12px;color:#6E7873;margin:8px 0 4px">Linux / macOS</div>
       <textarea readonly spellcheck="false" style="width:100%;height:64px;font:11.5px/1.5 ui-monospace,Menlo,monospace;padding:10px;border:1px solid #DCE1DD;border-radius:8px;background:#FAFBFA;word-break:break-all;resize:none">${esc(lin)}</textarea>
       <div style="font-size:12px;color:#6E7873;margin:8px 0 4px">Windows (PowerShell)</div>
       <textarea readonly spellcheck="false" style="width:100%;height:64px;font:11.5px/1.5 ui-monospace,Menlo,monospace;padding:10px;border:1px solid #DCE1DD;border-radius:8px;background:#FAFBFA;word-break:break-all;resize:none">${esc(win)}</textarea>
+      <div style="font-size:12px;color:#6E7873;margin:8px 0 4px">Windows (cmd.exe)</div>
+      <textarea readonly spellcheck="false" style="width:100%;height:64px;font:11.5px/1.5 ui-monospace,Menlo,monospace;padding:10px;border:1px solid #DCE1DD;border-radius:8px;background:#FAFBFA;word-break:break-all;resize:none">${esc(wincmd)}</textarea>
       <div style="display:flex;gap:10px;margin-top:12px;justify-content:flex-end">
         <button class="pick" style="padding:10px 14px" data-c="${escAttr(lin)}" onclick="navigator.clipboard.writeText(this.dataset.c);toast('已复制 Linux 命令')">复制 Linux</button>
-        <button class="pick" style="padding:10px 14px" data-c="${escAttr(win)}" onclick="navigator.clipboard.writeText(this.dataset.c);toast('已复制 Windows 命令')">复制 Windows</button>
+        <button class="pick" style="padding:10px 14px" data-c="${escAttr(win)}" onclick="navigator.clipboard.writeText(this.dataset.c);toast('已复制 Windows PowerShell 命令')">复制 PowerShell</button>
+        <button class="pick" style="padding:10px 14px" data-c="${escAttr(wincmd)}" onclick="navigator.clipboard.writeText(this.dataset.c);toast('已复制 cmd 命令')">复制 cmd</button>
         <button class="pick" style="padding:10px 14px" onclick="this.closest('div[style]').remove()">关闭</button>
       </div></div>`;
     document.body.appendChild(box);
