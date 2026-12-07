@@ -851,7 +851,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if (p not in ("/api/health", "/api/webver", "/api/authinfo")
                     and p not in ("/api/monitor/push.sh", "/api/host/install.sh",
-                                  "/api/host/install.ps1", "/api/host/daemon.py")
+                                  "/api/host/install.ps1", "/api/host/daemon.py",
+                                  "/api/host/daemon-win.zip")
                     and not p.startswith("/api/daemon/")):
                 if not self._authed():
                     return
@@ -1169,6 +1170,18 @@ class Handler(BaseHTTPRequestHandler):
                     ctype = "text/plain; charset=utf-8"
                 self.send_response(200)
                 self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            if p == "/api/host/daemon-win.zip":
+                zp = os.path.join(DATA, "daemon-win.zip")
+                if not os.path.isfile(zp):
+                    return self._json({"error": "没有打包好的 Windows 运行时"}, 404)
+                data = open(zp, "rb").read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/zip")
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
@@ -2047,14 +2060,25 @@ Set-Content -Path (Join-Path $Dir "config.json") -Value $cfg -Encoding ASCII
 
 $py = Get-Command python.exe -ErrorAction SilentlyContinue
 if (-not $py) { $py = Get-Command py.exe -ErrorAction SilentlyContinue }
-if (-not $py) { Write-Host "!! Python 3.10+ not found. Install Python first, then re-run."; exit 1 }
-$pyPath = $py.Source
-if ($py.Name -eq "py.exe") {
-  $cand = Join-Path (Split-Path $pyPath) "python.exe"
-  if (Test-Path $cand) { $pyPath = $cand }
+if ($py) {
+  $pyPath = $py.Source
+  if ($py.Name -eq "py.exe") {
+    $cand = Join-Path (Split-Path $pyPath) "python.exe"
+    if (Test-Path $cand) { $pyPath = $cand }
+  }
+  $pyw = $pyPath -replace "python\.exe$", "pythonw.exe"
+  if (-not (Test-Path $pyw)) { $pyw = $pyPath }
+} else {
+  Write-Host "==> Python not found; downloading the bundled runtime (about 11 MB)"
+  $zip = Join-Path $Root "py.zip"
+  Invoke-WebRequest -UseBasicParsing -Uri "$Hub/api/host/daemon-win.zip" -OutFile $zip
+  $pyDir = Join-Path $Root "py"
+  New-Item -ItemType Directory -Force -Path $pyDir | Out-Null
+  Expand-Archive -Path $zip -DestinationPath $pyDir -Force
+  $pyw = Join-Path $pyDir "pythonw.exe"
+  if (-not (Test-Path $pyw)) { Write-Host "!! bundled runtime failed to extract"; exit 1 }
+  Write-Host "==> using bundled Python: $pyw"
 }
-$pyw = $pyPath -replace "python\.exe$", "pythonw.exe"
-if (-not (Test-Path $pyw)) { $pyw = $pyPath }
 
 $kimi = Get-Command kimi -ErrorAction SilentlyContinue
 if (-not $kimi) { Write-Host "!! 'kimi' not found in PATH. Daemon will register but agents cannot run until kimi is on PATH." }
