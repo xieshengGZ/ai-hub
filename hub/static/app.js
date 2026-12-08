@@ -110,8 +110,19 @@ function copyMsg(btn){
 function addBlockCopies(txt){
   txt.querySelectorAll('.bcopy').forEach(b => b.remove());
   Array.from(txt.children || []).forEach(block => {
-    if(!/^(P|PRE|BLOCKQUOTE)$/.test(block.tagName)) return;
     if(!(block.innerText || '').trim()) return;
+    if(/^H[1-6]$/.test(block.tagName)){
+      // 标题：复制这一节（标题 + 到下一个同级/更高级标题之前的内容）
+      const b = document.createElement('button');
+      b.className = 'bcopy';
+      b.type = 'button';
+      b.title = '复制这一节';
+      b.innerHTML = '<svg width="13" height="13"><use href="#i-copy"/></svg>';
+      b.onclick = (e) => { e.stopPropagation(); copySection(b); };
+      block.appendChild(b);
+      return;
+    }
+    if(!/^(P|PRE|BLOCKQUOTE)$/.test(block.tagName)) return;
     const b = document.createElement('button');
     b.className = 'bcopy';
     b.type = 'button';
@@ -120,6 +131,33 @@ function addBlockCopies(txt){
     b.onclick = (e) => { e.stopPropagation(); copyBlock(b); };
     block.appendChild(b);
   });
+}
+function copySection(btn){
+  const h = btn.parentElement;
+  if(!h) return;
+  const level = parseInt(h.tagName.charAt(1), 10) || 6;
+  const clone = h.cloneNode(true);
+  clone.querySelectorAll('.bcopy').forEach(x => x.remove());
+  let n = h.nextElementSibling;
+  while(n){
+    if(/^H[1-6]$/.test(n.tagName) && parseInt(n.tagName.charAt(1), 10) <= level) break;
+    clone.appendChild(n.cloneNode(true));
+    n = n.nextElementSibling;
+  }
+  const text = (clone.innerText || '').trim();
+  if(!text) return;
+  const done = () => {
+    btn.classList.add('ok');
+    btn.innerHTML = '<svg width="13" height="13"><use href="#i-check"/></svg>';
+    setTimeout(() => {
+      btn.classList.remove('ok');
+      btn.innerHTML = '<svg width="13" height="13"><use href="#i-copy"/></svg>';
+    }, 1200);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => { done(); toast('已复制这一节'); },
+      () => fallbackCopy(text, () => { done(); toast('已复制这一节'); }));
+  }else fallbackCopy(text, () => { done(); toast('已复制这一节'); });
 }
 function copyBlock(btn){
   const block = btn.parentElement;

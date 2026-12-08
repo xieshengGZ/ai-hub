@@ -593,11 +593,11 @@ html.kb .inpgrab{height:6px;margin-bottom:0}
 }
 
 /* 段落级复制 */
-.msg.ai .txt p,.msg.ai .txt pre,.msg.ai .txt blockquote{position:relative}
+.msg.ai .txt p,.msg.ai .txt pre,.msg.ai .txt blockquote,.msg.ai .txt h1,.msg.ai .txt h2,.msg.ai .txt h3,.msg.ai .txt h4,.msg.ai .txt h5,.msg.ai .txt h6{position:relative}
 .bcopy{position:absolute;top:2px;right:2px;display:inline-flex;align-items:center;justify-content:center;
   width:22px;height:22px;border:0;border-radius:6px;background:color-mix(in srgb, var(--paper) 82%, transparent);
   color:var(--faint);cursor:pointer;opacity:0;transition:opacity .15s;padding:0}
-.msg.ai .txt p:hover .bcopy,.msg.ai .txt pre:hover .bcopy,.msg.ai .txt blockquote:hover .bcopy,
+.msg.ai .txt p:hover .bcopy,.msg.ai .txt pre:hover .bcopy,.msg.ai .txt blockquote:hover .bcopy,.msg.ai .txt h1:hover .bcopy,.msg.ai .txt h2:hover .bcopy,.msg.ai .txt h3:hover .bcopy,.msg.ai .txt h4:hover .bcopy,.msg.ai .txt h5:hover .bcopy,.msg.ai .txt h6:hover .bcopy,
 .bcopy:focus-visible{opacity:1}
 .bcopy:hover{color:var(--ink2);background:color-mix(in srgb, var(--ink) 8%, var(--paper))}
 .bcopy.ok{opacity:1;color:var(--teal)}
