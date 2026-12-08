@@ -107,11 +107,23 @@ function copyMsg(btn){
   }else fallbackCopy(text, done);
 }
 /* 每个段落/代码块/引用块一个复制按钮：只复制这一段，不带整条回复 */
+function isTitleBlock(el){
+  if(/^H[1-6]$/.test(el.tagName)) return true;
+  if(el.tagName !== 'P') return false;
+  const t = (el.innerText || '').trim();
+  if(!t || t.length > 60) return false;
+  const first = el.firstElementChild;
+  const boldFirst = first && /^(STRONG|B)$/.test(first.tagName)
+    && (first.innerText || '').trim().length >= t.length * 0.6;
+  const numbered = /^(第?[一二三四五六七八九十\d]+[、.．章节部分]|\d+[、.．])\s*/.test(t);
+  const shortTitle = t.length <= 24 && !/[。！？.!?；;：:]$/.test(t);
+  return !!(boldFirst || numbered || shortTitle);
+}
 function addBlockCopies(txt){
   txt.querySelectorAll('.bcopy').forEach(b => b.remove());
   Array.from(txt.children || []).forEach(block => {
     if(!(block.innerText || '').trim()) return;
-    if(/^H[1-6]$/.test(block.tagName)){
+    if(isTitleBlock(block)){
       // 标题：复制这一节（标题 + 到下一个同级/更高级标题之前的内容）
       const b = document.createElement('button');
       b.className = 'bcopy';
@@ -135,12 +147,15 @@ function addBlockCopies(txt){
 function copySection(btn){
   const h = btn.parentElement;
   if(!h) return;
-  const level = parseInt(h.tagName.charAt(1), 10) || 6;
+  const isH = /^H[1-6]$/.test(h.tagName);
+  const level = isH ? (parseInt(h.tagName.charAt(1), 10) || 6) : 0;
   const clone = h.cloneNode(true);
   clone.querySelectorAll('.bcopy').forEach(x => x.remove());
   let n = h.nextElementSibling;
   while(n){
-    if(/^H[1-6]$/.test(n.tagName) && parseInt(n.tagName.charAt(1), 10) <= level) break;
+    // 标题：遇到同级/更高级标题停；加粗标题段：遇到下一个标题或标题段停
+    if(isH && /^H[1-6]$/.test(n.tagName) && parseInt(n.tagName.charAt(1), 10) <= level) break;
+    if(!isH && (isTitleBlock(n))) break;
     clone.appendChild(n.cloneNode(true));
     n = n.nextElementSibling;
   }
