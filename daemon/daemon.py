@@ -25,7 +25,7 @@ if sys.stderr is None or sys.stdout is None:
     if sys.stdout is None:
         sys.stdout = _f
 
-VERSION = 2026112745   # 自更新只升不降：中枢那份比我旧就跳过
+VERSION = 2026112746   # 自更新只升不降：中枢那份比我旧就跳过
 
 PROCS, LOCK, STOP = {}, threading.Lock(), threading.Event()
 ACTIVE, KNOWN, WHERES, STATES = set(), set(), {}, {}
@@ -1449,8 +1449,9 @@ def refresh_agents():
             d = http("/api/daemon/agents", timeout=20)
             for a in d.get("agents", []):
                 KNOWN.add(a["id"])
-                WHERES[a["id"]] = a.get("cwd")
-                STATES[a["id"]] = state_dir(a.get("cwd"), a.get("id"))
+                cw_ = resolve_cwd({"id": a["id"], "cwd": a.get("cwd") or ""})
+                WHERES[a["id"]] = cw_
+                STATES[a["id"]] = state_dir(cw_, a["id"])
                 if a.get("always_on"):
                     ALWAYS.add(a["id"])
                     if a["id"] not in PROCS:
